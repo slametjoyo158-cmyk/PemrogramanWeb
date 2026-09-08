@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asesmen Web - Dasar Laravel & Konsep MVC</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none; /* Mencegah copy-paste */
+        }
+        pre, code {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- TOP HEADER BAR -->
+    <header id="mainHeader" class="bg-red-800 text-white shadow-md sticky top-0 z-50 hidden">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-red-600 p-2 rounded-lg">
+                    <i class="fa-brands fa-laravel text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold leading-tight">Ujian CBT - Pemrograman Web Framework Laravel</h1>
+                    <p class="text-xs text-red-200" id="userInfoText">NIS: - | Siswa</p>
+                </div>
+            </div>
+
+            <!-- TIMER CONTAINER -->
+            <div class="flex items-center space-x-2 bg-red-950/80 border border-red-500/40 px-3 py-1.5 rounded-lg shadow-inner">
+                <i class="fa-solid fa-clock text-amber-400 animate-pulse text-lg"></i>
+                <div class="text-right">
+                    <span class="text-[10px] uppercase tracking-wider text-red-200 block -mb-1">Sisa Waktu</span>
+                    <span id="timerDisplay" class="font-mono text-lg font-bold text-yellow-300">25:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow flex items-center justify-center p-4">
+
+        <!-- 1. MODAL LOGIN -->
+        <div id="loginSection" class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 transition-all duration-300">
+            <div class="bg-gradient-to-r from-red-700 to-red-900 p-6 text-white text-center relative">
+                <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-sm border border-white/20">
+                    <i class="fa-brands fa-laravel text-4xl text-white"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Portal Asesmen Laravel</h2>
+                <p class="text-red-200 text-sm mt-1">Dasar Laravel & Pengenalan Konsep MVC</p>
+            </div>
+
+            <form id="loginForm" class="p-6 space-y-4">
+                <div id="loginError" class="hidden p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-xs font-medium flex items-center space-x-2">
+                    <i class="fa-solid fa-circle-exclamation text-base"></i>
+                    <span id="loginErrorMsg">NIS atau Password salah!</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nomor Induk Siswa (NIS)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-id-card"></i>
+                        </span>
+                        <input type="text" id="inputNis" required placeholder="Masukkan NIS Anda" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:bg-white text-sm outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="inputPassword" required placeholder="Masukkan password (pweb12)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:bg-white text-sm outline-none transition-all">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">*Default password: <span class="font-mono font-semibold text-red-600">pweb12</span></p>
+                </div>
+
+                <div class="bg-amber-50 border-l-4 border-amber-400 p-3 rounded text-amber-800 text-xs leading-relaxed">
+                    <i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i>
+                    <strong>Aturan Penting:</strong> Dilarang berpindah tab atau meminimalkan layar browser. Sistem akan otomatis merefresh dan membatalkan ujian Anda.
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2">
+                    <span>Mulai Pengerjaan Soal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- 2. SOAL ASSESSMENT LAYOUT (Hidden initially) -->
+        <div id="quizSection" class="w-full max-w-7xl hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+                <!-- LEFT SIDE: SOAL & PILIHAN -->
+                <div class="lg:col-span-3 flex flex-col bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+                    <!-- HEADER SOAL -->
+                    <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+                        <span class="text-sm font-bold text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-full" id="questionNumberTitle">Soal No. 1</span>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-md" id="questionCategoryBadge">Pilihan Ganda</span>
+                    </div>
+
+                    <!-- KONTEN SOAL -->
+                    <div class="p-6 flex-grow">
+                        <div id="questionContainer" class="text-slate-800 font-medium text-base sm:text-lg leading-relaxed mb-6">
+                            <!-- Question text and code blocks rendered here -->
+                        </div>
+
+                        <!-- PILIHAN JAWABAN -->
+                        <div id="optionsContainer" class="space-y-3">
+                            <!-- Radio / Checkbox Options Rendered via JS -->
+                        </div>
+                    </div>
+
+                    <!-- FOOTER NAVIGASI SOAL -->
+                    <div class="bg-slate-50 border-t border-slate-200 p-4 px-6 flex flex-wrap gap-3 justify-between items-center">
+                        <button id="btnPrev" onclick="navigateQuestion(-1)" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-lg font-medium text-sm transition-all flex items-center space-x-2 shadow-sm">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span>Sebelumnya</span>
+                        </button>
+
+                        <button id="btnFlag" onclick="toggleFlag()" class="px-4 py-2 bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 rounded-lg font-medium text-sm transition-all flex items-center space-x-2">
+                            <i class="fa-regular fa-flag"></i>
+                            <span id="flagBtnText">Ragu-Ragu</span>
+                        </button>
+
+                        <button id="btnNext" onclick="navigateQuestion(1)" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-all flex items-center space-x-2 shadow-sm">
+                            <span>Berikutnya</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- RIGHT SIDE: BLOK NAVIGASI NOMOR SOAL -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-md border border-slate-200 p-5 flex flex-col justify-between h-fit">
+                    <div>
+                        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+                            <h3 class="font-bold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-table-cells text-red-600"></i>
+                                Navigasi Soal
+                            </h3>
+                            <span class="text-xs font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded" id="completionStatus">0/20</span>
+                        </div>
+
+                        <!-- LEGEND -->
+                        <div class="grid grid-cols-3 gap-2 mb-4 text-[11px] text-slate-600 font-medium">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 bg-red-600 rounded-sm inline-block"></span> Dijawab
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 bg-amber-400 rounded-sm inline-block"></span> Ragu
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 bg-slate-200 border border-slate-300 rounded-sm inline-block"></span> Belum
+                            </div>
+                        </div>
+
+                        <!-- GRID NOMOR SOAL -->
+                        <div id="questionGrid" class="grid grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1">
+                            <!-- Grid buttons generated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- TOMBOL SELESAI UJIAN -->
+                    <div class="mt-6 pt-4 border-t border-slate-200">
+                        <button onclick="confirmSubmit()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Kumpulkan Jawaban</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. RESULT SECTION (Hidden initially) -->
+        <div id="resultSection" class="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 hidden">
+            <div class="bg-red-800 p-8 text-white text-center relative">
+                <div class="w-20 h-20 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg border-4 border-white/20">
+                    <i class="fa-solid fa-trophy text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Asesmen Selesai</h2>
+                <p class="text-red-200 text-sm mt-1">Hasil Ujian Dasar Framework Laravel & Konsep MVC</p>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <!-- SCORE BOARD -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center">
+                    <span class="text-xs font-semibold uppercase text-slate-500 tracking-wider">Nilai Akhir Anda</span>
+                    <div class="text-5xl font-extrabold text-red-700 my-2" id="finalScoreDisplay">0</div>
+                    <p class="text-xs text-slate-500" id="scoreDescription">Memuat ringkasan...</p>
+                </div>
+
+                <!-- STATS GRID -->
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div class="p-3 bg-emerald-50 border border-emerald-100 rounded-lg">
+                        <span class="block text-xs font-semibold text-emerald-600">Benar</span>
+                        <span class="text-xl font-bold text-emerald-700" id="correctCount">0</span>
+                    </div>
+                    <div class="p-3 bg-red-50 border border-red-100 rounded-lg">
+                        <span class="block text-xs font-semibold text-red-600">Salah</span>
+                        <span class="text-xl font-bold text-red-700" id="wrongCount">0</span>
+                    </div>
+                    <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                        <span class="block text-xs font-semibold text-blue-600">Waktu Terpakai</span>
+                        <span class="text-sm font-bold text-blue-700" id="timeUsedDisplay">00:00</span>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button onclick="logout()" class="w-full py-3 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-lg shadow transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Selesai & Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL KONFIRMASI SUBMIT -->
+    <div id="submitModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center space-x-3 text-amber-600">
+                <i class="fa-solid fa-circle-question text-3xl"></i>
+                <h3 class="text-lg font-bold text-slate-800">Kumpulkan Jawaban?</h3>
+            </div>
+            <p class="text-sm text-slate-600" id="modalText">Apakah Anda yakin ingin mengakhiri asesmen ini?</p>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="closeSubmitModal()" class="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-100 rounded-lg text-sm font-medium">Batal</button>
+                <button onclick="submitQuiz()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium shadow">Ya, Kumpulkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-200 border-t border-slate-300 py-3 text-center text-xs text-slate-600">
+        &copy; 2026 CBT Asesmen Pemrograman Web - Framework Laravel & MVC
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // DATA SOAL LARAVEL MVC (20 SOAL: 10 PG A-E, 5 PG KOMPLEKS A-F, 5 DEBUGGING BENAR/SALAH)
+        const questionsData = [
+            // --- BAGIAN 1: 10 PILIHAN GANDA STANDAR (A-E) ---
+            {
+                id: 1,
+                type: "single",
+                question: "Apa kepanjangan dari MVC dan bagaimana perannya secara mendasar dalam arsitektur framework Laravel?",
+                code: null,
+                options: [
+                    "Model-View-Controller; memisahkan antara logika bisnis data, tampilan antarmuka, dan pengatur alur aplikasi",
+                    "Module-Variable-Class; mengelompokkan variabel global ke dalam kelas modul",
+                    "Method-Value-Component; mengelola nilai kembalian pada komponen method PHP",
+                    "Main-Vector-Compiler; mempercepat eksekusi perintah skrip PHP di server",
+                    "Master-Virtual-Container; mengelola virtual environment aplikasi Laravel"
+                ],
+                answer: 0
+            },
+            {
+                id: 2,
+                question: "Dalam pola MVC Laravel, komponen yang bertugas menerima permintaan HTTP (request) dari browser, memproses logika aplikasi, dan menentukan tampilan (view) mana yang dikembalikan adalah...",
+                code: null,
+                options: [
+                    "Model",
+                    "View",
+                    "Controller",
+                    "Migration",
+                    "Route"
+                ],
+                answer: 2
+            },
+            {
+                id: 3,
+                question: "File konfigurasi rute utama yang digunakan untuk mendefinisikan rute antarmuka berbasis browser web pada Laravel berada pada jalur (path)...",
+                code: null,
+                options: [
+                    "app/Http/Controllers/web.php",
+                    "routes/api.php",
+                    "routes/web.php",
+                    "config/app.php",
+                    "resources/views/routes.php"
+                ],
+                answer: 2
+            },
+            {
+                id: 4,
+                question: "Perintah Artisan CLI yang benar untuk membuat sebuah Controller baru bernama `StudentController` adalah...",
+                code: null,
+                options: [
+                    "php artisan create:controller StudentController",
+                    "php artisan make:controller StudentController",
+                    "php artisan generate:controller StudentController",
+                    "php artisan new:controller StudentController",
+                    "php artisan add:controller StudentController"
+                ],
+                answer: 1
+            },
+            {
+                id: 5,
+                question: "Dalam Laravel, ORM (Object-Relational Mapping) bawaan yang mempermudah interaksi dan manipulasi tabel basis data menggunakan komponen Model bernama...",
+                code: null,
+                options: [
+                    "Doctrine",
+                    "Hibernate",
+                    "Eloquent",
+                    "Blade",
+                    "Artisan"
+                ],
+                answer: 2
+            },
+            {
+                id: 6,
+                question: "Template engine bawaan Laravel yang memungkinkan penggunaan sintaks prapemrosesan sederhana seperti `@if`, `@foreach`, dan `@extends` adalah...",
+                code: null,
+                options: [
+                    "Twig",
+                    "Smarty",
+                    "Blade",
+                    "React",
+                    "Mustache"
+                ],
+                answer: 2
+            },
+            {
+                id: 7,
+                question: "Perhatikan pendaftaran rute berikut:\n\nSintaks di atas berarti saat pengguna mengakses URL '/profil' dengan metode GET, Laravel akan menjalankan...",
+                code: "Route::get('/profil', [UserController::class, 'index']);",
+                options: [
+                    "Method `index` pada controller `UserController`",
+                    "Method `show` pada controller `UserController`",
+                    "Tampilan `index.blade.php` secara langsung tanpa melewati controller",
+                    "File `UserController.php` secara utuh",
+                    "Perintah migration bernama `index`"
+                ],
+                answer: 0
+            },
+            {
+                id: 8,
+                question: "Direktori standar tempat menyimpan file-file tampilan Blade (seperti `home.blade.php`) di dalam struktur proyek Laravel adalah...",
+                code: null,
+                options: [
+                    "app/Views",
+                    "public/views",
+                    "resources/views",
+                    "storage/views",
+                    "database/views"
+                ],
+                answer: 2
+            },
+            {
+                id: 9,
+                question: "Perhatikan perintah di dalam method Controller berikut:\n\nMaksud dari potongan kode di atas adalah...",
+                code: "return view('siswa.index', ['nama' => 'Budi']);",
+                options: [
+                    "Mengirimkan variabel `$nama` bernilai 'Budi' ke file tampilan `resources/views/siswa/index.blade.php`",
+                    "Memanggil file `resources/views/siswa.index.php` tanpa parameter",
+                    "Menyimpan data 'Budi' ke dalam tabel `siswa` di basis data",
+                    "Mengarahkan browser secara otomatis ke alamat URL `/siswa/index`",
+                    "Membuat kelas controller baru bernama `siswa`"
+                ],
+                answer: 0
+            },
+            {
+                id: 10,
+                question: "Perintah Artisan CLI yang digunakan untuk menjalankan server pengembang lokal (local development server) Laravel adalah...",
+                code: null,
+                options: [
+                    "php artisan run",
+                    "php artisan start",
+                    "php artisan serve",
+                    "php artisan dev",
+                    "php artisan execute"
+                ],
+                answer: 2
+            },
+
+            // --- BAGIAN 2: 5 SOAL PILIHAN GANDA KOMPLEKS (A-F, MAX 3 OPSI BENAR) ---
+            {
+                id: 11,
+                type: "complex",
+                maxCorrect: 3,
+                question: "Manakah di antara folder/direktori berikut yang MERUPAKAN lokasi utama komponen pendukung arsitektur MVC di Laravel? (Pilih maksimal 3 jawaban benar)",
+                code: null,
+                options: [
+                    "app/Http/Controllers/",
+                    "app/Models/",
+                    "resources/views/",
+                    "vendor/composer/",
+                    "node_modules/",
+                    "storage/logs/"
+                ],
+                answers: [0, 1, 2]
+            },
+            {
+                id: 12,
+                type: "complex",
+                maxCorrect: 3,
+                question: "Manakah pernyataan yang BENAR mengenai fungsi dan karakteristik **Controller** pada Laravel? (Pilih 3 jawaban benar)",
+                code: null,
+                options: [
+                    "Berada di dalam namespace `App\\Http\\Controllers`",
+                    "Berfungsi sebagai jembatan yang menghubungkan permintaan pengguna, Model data, dan View tampilan",
+                    "Diakses dari URL setelah didefinisikan di dalam file routing (seperti `routes/web.php`)",
+                    "Digunakan khusus untuk menyimpan file aset CSS dan JavaScript mentah",
+                    "Wajib dijalankan menggunakan perintah `php artisan run controller`",
+                    "Menggantikan fungsi basis data SQL secara menyeluruh"
+                ],
+                answers: [0, 1, 2]
+            },
+            {
+                id: 13,
+                type: "complex",
+                maxCorrect: 3,
+                question: "Pilihlah 3 arahan (directive) Blade berikut yang VALID dan umum digunakan saat membangun struktur tampilan di Laravel!",
+                code: null,
+                options: [
+                    "@foreach ... @endforeach",
+                    "@if ... @endif",
+                    "@extends('layouts.app')",
+                    "@python ... @endpython",
+                    "@import_css('style.css')",
+                    "@sql_query('SELECT * FROM users')"
+                ],
+                answers: [0, 1, 2]
+            },
+            {
+                id: 14,
+                type: "complex",
+                maxCorrect: 3,
+                question: "Manakah di antara perintah Artisan CLI berikut yang VALID untuk membuat komponen MVC dan basis data pada Laravel? (Pilih 3 jawaban benar)",
+                code: null,
+                options: [
+                    "php artisan make:controller ProductController",
+                    "php artisan make:model Product",
+                    "php artisan make:migration create_products_table",
+                    "php artisan generate:mvc Product",
+                    "php artisan create:view product.index",
+                    "php artisan build:route /product"
+                ],
+                answers: [0, 1, 2]
+            },
+            {
+                id: 15,
+                type: "complex",
+                maxCorrect: 3,
+                question: "Apa saja keuntungan dari penerapan pola arsitektur **MVC** dalam pengembangan aplikasi web menggunakan Laravel? (Pilih 3 jawaban benar)",
+                code: null,
+                options: [
+                    "Pemisahan kode logika bisnis, data, dan tampilan antarmuka (Separation of Concerns)",
+                    "Memudahkan kolaborasi tim antara pengembang backend dan desainer frontend",
+                    "Memudahkan pemeliharaan (maintenance) serta pengujian aplikasi secara terstruktur",
+                    "Menghilangkan kebutuhan web server lokal saat proses pengembangan",
+                    "Otomatis mengonversi kode PHP menjadi bahasa C++",
+                    "Menyimpan seluruh skrip HTML langsung di dalam tabel database"
+                ],
+                answers: [0, 1, 2]
+            },
+
+            // --- BAGIAN 3: 5 SOAL PERNYATAAN DEBUGGING KODE PROGRAM (BENAR / SALAH) ---
+            {
+                id: 16,
+                type: "tf",
+                question: "Pernyataan Debugging:\nPendaftaran rute berikut akan menyebabkan error 'Target class [UserController] does not exist' jika kelas UserController tidak di-import di bagian atas file `routes/web.php` menggunakan kalimat perintah `use App\\Http\\Controllers\\UserController;`.",
+                code: "Route::get('/user', [UserController::class, 'index']);",
+                options: ["BENAR (Sebab kelas controller perlu di-import)", "SALAH (Otomatis terdeteksi tanpa di-import)"],
+                answer: 0
+            },
+            {
+                id: 17,
+                type: "tf",
+                question: "Pernyataan Debugging:\nFile tampilan Blade cukup disimpan menggunakan ekstensi `.php` biasa (misal `home.php`), dan seluruh directive Blade seperti `@if` dan `@foreach` tetap dapat diproses otomatis oleh Laravel.",
+                code: "// Disimpan sebagai: resources/views/home.php\n<h1>@if($user) Selamat Datang @endif</h1>",
+                options: ["BENAR (Bisa berformat .php biasa)", "SALAH (Harus berformat .blade.php agar directive Blade dieksekusi)"],
+                answer: 1
+            },
+            {
+                id: 18,
+                type: "tf",
+                question: "Pernyataan Debugging:\nMethod `show` pada controller di bawah ini BERHASIL mengeksekusi dan mengembalikan tampilan `resources/views/siswa/detail.blade.php` sambil membawa variabel `$id` secara valid.",
+                code: "public function show($id) {\n    return view('siswa.detail', compact('id'));\n}",
+                options: ["BENAR (Kode bebas error)", "SALAH (Kode mengalami error sintaks)"],
+                answer: 0
+            },
+            {
+                id: 19,
+                type: "tf",
+                question: "Pernyataan Debugging:\nPada Laravel, mengembalikan (return) instance/koleksi data Eloquent model `Siswa::all()` secara langsung di dalam method controller tanpa dipungut fungsi `view()` akan menyebabkan error aplikasi dan tampilan layar menjadi kosong (blank).",
+                code: "public function index() {\n    return Siswa::all(); // Langsung mengembalikan data Eloquent\n}",
+                options: ["BENAR (Akan terjadi error layar kosong)", "SALAH (Laravel otomatis mengonversi Eloquent Collection menjadi respons format JSON)"],
+                answer: 1
+            },
+            {
+                id: 20,
+                type: "tf",
+                question: "Pernyataan Debugging:\nPenggunaan penamaan rute (named route) pada sintaks `Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');` memungkinkan pemanggilan tautan URL di file tampilan Blade menggunakan fungsi penolong `href=\"{{ route('dashboard.index') }}\"`.",
+                code: "<a href=\"{{ route('dashboard.index') }}\">Ke Halaman Dashboard</a>",
+                options: ["BENAR (Sintaks valid & bebas error)", "SALAH (Sintaks mengalami error)"],
+                answer: 0
+            }
+        ];
+
+        // GLOBAL APP STATE
+        let currentUser = null;
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(questionsData.length).fill(null);
+        let flaggedQuestions = new Array(questionsData.length).fill(false);
+        let timerSeconds = 25 * 60; // 25 Menit = 1500 detik
+        let timerInterval = null;
+        let isExamActive = false;
+        let timeElapsed = 0;
+
+        // DOM ELEMENTS
+        const loginSection = document.getElementById('loginSection');
+        const quizSection = document.getElementById('quizSection');
+        const resultSection = document.getElementById('resultSection');
+        const mainHeader = document.getElementById('mainHeader');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const userInfoText = document.getElementById('userInfoText');
+
+        // INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            setupAntiCheat();
+        });
+
+        // 1. LOGIN SYSTEM
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nis = document.getElementById('inputNis').value.trim();
+            const password = document.getElementById('inputPassword').value.trim();
+
+            if (!nis) {
+                showLoginError('NIS harus diisi!');
+                return;
+            }
+
+            // Validasi Password "pweb12"
+            if (password.toLowerCase() === 'pweb12') {
+                currentUser = nis;
+                startExam();
+            } else {
+                showLoginError('Password salah! Gunakan password: pweb12');
+            }
+        });
+
+        function showLoginError(msg) {
+            loginError.classList.remove('hidden');
+            document.getElementById('loginErrorMsg').innerText = msg;
+        }
+
+        // 2. START EXAM
+        function startExam() {
+            loginSection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            mainHeader.classList.remove('hidden');
+            userInfoText.innerText = `NIS: ${currentUser} | Dasar Laravel & MVC`;
+
+            isExamActive = true;
+            startTimer();
+            renderGrid();
+            loadQuestion(0);
+        }
+
+        // 3. TIMER SYSTEM
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds--;
+                    timeElapsed++;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    alert("Waktu pengerjaan telah habis! Sistem akan mengumpulkan jawaban Anda otomatis.");
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerSeconds / 60);
+            const seconds = timerSeconds % 60;
+            timerDisplay.innerText = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            if (timerSeconds <= 300) { // Sisa < 5 menit warna merah
+                timerDisplay.classList.remove('text-yellow-300');
+                timerDisplay.classList.add('text-red-400');
+            }
+        }
+
+        // 4. ANTI-CHEAT TAB SWITCHING DETECTION
+        function setupAntiCheat() {
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && isExamActive) {
+                    resetExamToLogin("Ditekan/Berpindah tab atau membuka aplikasi lain! Halaman soal di-reset kembali ke login sesuai aturan anti-curang.");
+                }
+            });
+
+            window.addEventListener('blur', () => {
+                if (isExamActive) {
+                    resetExamToLogin("Layar kehilangan fokus/berpindah jendela! Halaman soal di-reset kembali ke login.");
+                }
+            });
+        }
+
+        function resetExamToLogin(message) {
+            clearInterval(timerInterval);
+            isExamActive = false;
+            timerSeconds = 25 * 60;
+            timeElapsed = 0;
+            userAnswers.fill(null);
+            flaggedQuestions.fill(false);
+            currentQuestionIndex = 0;
+
+            quizSection.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            mainHeader.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            document.getElementById('inputPassword').value = '';
+
+            alert(message);
+        }
+
+        // 5. LOAD & RENDER QUESTION
+        function loadQuestion(index) {
+            currentQuestionIndex = index;
+            const q = questionsData[index];
+
+            document.getElementById('questionNumberTitle').innerText = `Soal No. ${index + 1} / ${questionsData.length}`;
+            
+            // Render Badge Kategori Soal
+            const categoryBadge = document.getElementById('questionCategoryBadge');
+            if (q.type === 'single') {
+                categoryBadge.innerText = "Pilihan Ganda (A-E)";
+                categoryBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200";
+            } else if (q.type === 'complex') {
+                categoryBadge.innerText = "Pilihan Ganda Kompleks (Pilih s.d 3)";
+                categoryBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 border border-purple-200";
+            } else if (q.type === 'tf') {
+                categoryBadge.innerText = "Pernyataan Debugging (Benar/Salah)";
+                categoryBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200";
+            }
+
+            const questionContainer = document.getElementById('questionContainer');
+            questionContainer.innerHTML = '';
+
+            // Render Text Soal
+            const textP = document.createElement('p');
+            textP.className = 'text-slate-800 font-medium text-base sm:text-lg leading-relaxed whitespace-pre-line';
+            textP.innerText = q.question;
+            questionContainer.appendChild(textP);
+
+            // Render Code Block jika ada
+            if (q.code) {
+                const codePre = document.createElement('pre');
+                codePre.className = 'mt-3 p-4 bg-slate-900 text-emerald-400 rounded-lg text-xs sm:text-sm overflow-x-auto border border-slate-700 font-mono shadow-inner';
+                codePre.innerText = q.code;
+                questionContainer.appendChild(codePre);
+            }
+
+            // Render Options
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            const optionLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+            if (q.type === 'complex') {
+                // MULTI SELECT (CHECKBOX)
+                let currentSelections = userAnswers[index] || [];
+
+                q.options.forEach((optText, optIdx) => {
+                    const isChecked = currentSelections.includes(optIdx);
+                    const optionEl = document.createElement('label');
+                    optionEl.className = `flex items-start p-3.5 rounded-lg border cursor-pointer transition-all ${
+                        isChecked 
+                        ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-200' 
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`;
+
+                    optionEl.innerHTML = `
+                        <input type="checkbox" value="${optIdx}" ${isChecked ? 'checked' : ''} 
+                            onchange="toggleComplexAnswer(${optIdx})" 
+                            class="mt-1 w-4 h-4 text-purple-600 focus:ring-purple-500 border-slate-300 rounded">
+                        <div class="ml-3 flex space-x-2">
+                            <span class="font-bold text-slate-700 text-sm">${optionLabels[optIdx]}.</span>
+                            <span class="text-sm text-slate-700 font-normal leading-relaxed">${escapeHtml(optText)}</span>
+                        </div>
+                    `;
+                    optionsContainer.appendChild(optionEl);
+                });
+            } else {
+                // SINGLE SELECT (RADIO BUTTON)
+                q.options.forEach((optText, optIdx) => {
+                    const isChecked = userAnswers[index] === optIdx;
+                    const optionEl = document.createElement('label');
+                    optionEl.className = `flex items-start p-3.5 rounded-lg border cursor-pointer transition-all ${
+                        isChecked 
+                        ? 'bg-red-50 border-red-500 ring-2 ring-red-200' 
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`;
+
+                    optionEl.innerHTML = `
+                        <input type="radio" name="option" value="${optIdx}" ${isChecked ? 'checked' : ''} 
+                            onchange="selectSingleAnswer(${optIdx})" 
+                            class="mt-1 w-4 h-4 text-red-600 focus:ring-red-500 border-slate-300">
+                        <div class="ml-3 flex space-x-2">
+                            <span class="font-bold text-slate-700 text-sm">${optionLabels[optIdx]}.</span>
+                            <span class="text-sm text-slate-700 font-normal leading-relaxed">${escapeHtml(optText)}</span>
+                        </div>
+                    `;
+                    optionsContainer.appendChild(optionEl);
+                });
+            }
+
+            // Update Navigation Buttons state
+            document.getElementById('btnPrev').disabled = (index === 0);
+            document.getElementById('btnPrev').classList.toggle('opacity-50', index === 0);
+
+            const btnNext = document.getElementById('btnNext');
+            if (index === questionsData.length - 1) {
+                btnNext.innerHTML = `<span>Selesai</span> <i class="fa-solid fa-check"></i>`;
+                btnNext.className = "px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-sm transition-all flex items-center space-x-2 shadow-sm";
+            } else {
+                btnNext.innerHTML = `<span>Berikutnya</span> <i class="fa-solid fa-chevron-right"></i>`;
+                btnNext.className = "px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-all flex items-center space-x-2 shadow-sm";
+            }
+
+            // Update Flag button state
+            const isFlagged = flaggedQuestions[index];
+            const btnFlag = document.getElementById('btnFlag');
+            if (isFlagged) {
+                btnFlag.className = "px-4 py-2 bg-amber-400 text-slate-900 font-semibold rounded-lg text-sm transition-all flex items-center space-x-2 shadow-sm";
+                document.getElementById('flagBtnText').innerText = "Ditandai Ragu";
+            } else {
+                btnFlag.className = "px-4 py-2 bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 rounded-lg font-medium text-sm transition-all flex items-center space-x-2";
+                document.getElementById('flagBtnText').innerText = "Ragu-Ragu";
+            }
+
+            renderGrid();
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 6. ANSWER & NAVIGATION LOGIC
+        function selectSingleAnswer(optIdx) {
+            userAnswers[currentQuestionIndex] = optIdx;
+            loadQuestion(currentQuestionIndex);
+            updateCompletionCount();
+        }
+
+        function toggleComplexAnswer(optIdx) {
+            let currentList = userAnswers[currentQuestionIndex] || [];
+            
+            if (currentList.includes(optIdx)) {
+                currentList = currentList.filter(item => item !== optIdx);
+            } else {
+                if (currentList.length >= 3) {
+                    alert("Maksimal 3 jawaban pilihan ganda kompleks yang boleh dipilih!");
+                    loadQuestion(currentQuestionIndex);
+                    return;
+                }
+                currentList.push(optIdx);
+            }
+
+            userAnswers[currentQuestionIndex] = currentList.length > 0 ? currentList.sort() : null;
+            loadQuestion(currentQuestionIndex);
+            updateCompletionCount();
+        }
+
+        function toggleFlag() {
+            flaggedQuestions[currentQuestionIndex] = !flaggedQuestions[currentQuestionIndex];
+            loadQuestion(currentQuestionIndex);
+        }
+
+        function navigateQuestion(direction) {
+            const targetIndex = currentQuestionIndex + direction;
+            if (targetIndex >= 0 && targetIndex < questionsData.length) {
+                loadQuestion(targetIndex);
+            } else if (targetIndex >= questionsData.length) {
+                confirmSubmit();
+            }
+        }
+
+        // 7. RIGHT SIDE NAVIGATION GRID
+        function renderGrid() {
+            const gridContainer = document.getElementById('questionGrid');
+            gridContainer.innerHTML = '';
+
+            questionsData.forEach((q, idx) => {
+                const isCurrent = (idx === currentQuestionIndex);
+                const ans = userAnswers[idx];
+                const isAnswered = ans !== null && (Array.isArray(ans) ? ans.length > 0 : true);
+                const isFlagged = flaggedQuestions[idx];
+
+                let btnClass = "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200";
+
+                if (isFlagged) {
+                    btnClass = "bg-amber-400 text-slate-900 border-amber-500 font-bold";
+                } else if (isAnswered) {
+                    btnClass = "bg-red-600 text-white border-red-700 font-semibold";
+                }
+
+                if (isCurrent) {
+                    btnClass += " ring-2 ring-yellow-400 ring-offset-1 font-extrabold";
+                }
+
+                const btn = document.createElement('button');
+                btn.className = `h-9 w-full rounded-md border text-xs flex items-center justify-center transition-all ${btnClass}`;
+                btn.innerText = idx + 1;
+                btn.onclick = () => loadQuestion(idx);
+
+                gridContainer.appendChild(btn);
+            });
+
+            updateCompletionCount();
+        }
+
+        function updateCompletionCount() {
+            const answeredCount = userAnswers.filter(a => a !== null && (Array.isArray(a) ? a.length > 0 : true)).length;
+            document.getElementById('completionStatus').innerText = `${answeredCount}/${questionsData.length}`;
+        }
+
+        // 8. SUBMISSION & RESULT SYSTEM
+        function confirmSubmit() {
+            const answeredCount = userAnswers.filter(a => a !== null && (Array.isArray(a) ? a.length > 0 : true)).length;
+            const unanswered = questionsData.length - answeredCount;
+            
+            let msg = `Anda telah menjawab ${answeredCount} dari ${questionsData.length} soal.`;
+            if (unanswered > 0) {
+                msg += ` Masih ada ${unanswered} soal yang belum dijawab.`;
+            }
+
+            document.getElementById('modalText').innerText = msg;
+            document.getElementById('submitModal').classList.remove('hidden');
+        }
+
+        function closeSubmitModal() {
+            document.getElementById('submitModal').classList.add('hidden');
+        }
+
+        function submitQuiz() {
+            closeSubmitModal();
+            clearInterval(timerInterval);
+            isExamActive = false;
+
+            // HITUNG SKOR
+            let correctCount = 0;
+
+            questionsData.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+
+                if (q.type === 'single' || q.type === 'tf') {
+                    if (userAns === q.answer) {
+                        correctCount++;
+                    }
+                } else if (q.type === 'complex') {
+                    if (Array.isArray(userAns)) {
+                        const targetAns = q.answers.slice().sort();
+                        const userAnsSorted = userAns.slice().sort();
+                        if (JSON.stringify(targetAns) === JSON.stringify(userAnsSorted)) {
+                            correctCount++;
+                        }
+                    }
+                }
+            });
+
+            const wrongCount = questionsData.length - correctCount;
+            const finalScore = Math.round((correctCount / questionsData.length) * 100);
+
+            // TAMPILKAN HASIL
+            quizSection.classList.add('hidden');
+            mainHeader.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+
+            document.getElementById('finalScoreDisplay').innerText = finalScore;
+            document.getElementById('correctCount').innerText = correctCount;
+            document.getElementById('wrongCount').innerText = wrongCount;
+
+            const minutesUsed = Math.floor(timeElapsed / 60);
+            const secondsUsed = timeElapsed % 60;
+            document.getElementById('timeUsedDisplay').innerText = `${String(minutesUsed).padStart(2, '0')}:${String(secondsUsed).padStart(2, '0')}`;
+
+            let desc = "Hasil penilaian Anda telah berhasil dicatat.";
+            if (finalScore >= 75) {
+                desc = "Selamat! Anda telah menguasai materi Dasar Framework Laravel & Konsep MVC dengan sangat baik.";
+            } else {
+                desc = "Nilai Anda masih di bawah KKM (75). Pelajari kembali arsitektur MVC, komponen Routing, Controller, dan View Blade pada Laravel!";
+            }
+            document.getElementById('scoreDescription').innerText = desc;
+        }
+
+        function logout() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
