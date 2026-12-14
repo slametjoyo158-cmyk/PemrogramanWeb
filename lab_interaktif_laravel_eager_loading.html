@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Interaktif: Laravel Eager Loading (with()) — Studi Kasus Keterlambatan Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        laravel: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#ff2d20',
+                            700: '#be123c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar & subtle visual polish */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.7);
+        }
+
+        @keyframes pulseNode {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-node {
+            animation: pulseNode 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-rose-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff2d20] to-rose-600 flex items-center justify-center text-white font-bold shadow-md shadow-rose-500/20 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                            Modul Praktik PPLG
+                        </span>
+                        <span class="hidden sm:inline text-xs text-slate-400">•</span>
+                        <span class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 truncate">Laravel Eloquent Optimization</span>
+                    </div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">
+                        Eager Loading (<code class="font-mono text-[#ff2d20] dark:text-rose-400">with()</code>) — Rekap Keterlambatan Siswa
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Progress pill -->
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium">
+                    <span class="text-slate-500 dark:text-slate-400">Tahap:</span>
+                    <span id="headerStepIndicator" class="font-bold text-rose-600 dark:text-rose-400">1 / 6</span>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" type="button" aria-label="Ganti Tema"
+                    class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Learning Flow Progress Bar -->
+        <div class="w-full h-1 bg-slate-200 dark:bg-slate-800">
+            <div id="learningProgressBar" class="h-full bg-gradient-to-r from-[#ff2d20] to-amber-500 transition-all duration-300" style="width: 16.66%;"></div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Mentor Intro Banner -->
+        <section class="mb-6 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 text-white p-5 sm:p-6 shadow-lg border border-slate-700/60">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="space-y-1.5 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Alur Pembelajaran Terstruktur (6 Tab Interaktif)
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold">
+                        Mengapa Rekap Keterlambatan Bisa Lambat &amp; Bagaimana <code class="font-mono text-rose-300">with()</code> Menyelesaikannya?
+                    </h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Bayangkan guru piket atau admin sekolah membuka halaman rekap keterlambatan. Jika relasi antar-tabel diambil satu per satu di dalam perulangan, database bisa kewalahan. Ikuti 6 tab di bawah ini secara berurutan dari skema tabel hingga penyesuaian struktur <code class="font-mono text-amber-300">users</code> &amp; <code class="font-mono text-amber-300">kode_guru</code>.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <button id="resetAllSimBtn" type="button"
+                        class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/15 transition cursor-pointer">
+                        Reset Simulasi
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6-Tab Navigation -->
+        <nav aria-label="Alur Pembelajaran Tab" class="mb-6">
+            <div id="tabList" role="tablist" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                <button role="tab" data-tab="tab-1" aria-selected="true"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border-2 border-[#ff2d20] bg-white dark:bg-slate-900 shadow-sm transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Tab 1</span>
+                        <span class="text-xs text-slate-400 group-hover:text-rose-500">Skema</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">1. Struktur Tabel</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">Fondasi data &amp; relasi</p>
+                </button>
+
+                <button role="tab" data-tab="tab-2" aria-selected="false"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-rose-300 dark:hover:border-rose-800 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Tab 2</span>
+                        <span class="text-xs text-slate-400 group-hover:text-rose-500">Eloquent</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">2. Relasi Model</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">belongsTo &amp; hasMany</p>
+                </button>
+
+                <button role="tab" data-tab="tab-3" aria-selected="false"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-rose-300 dark:hover:border-rose-800 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Tab 3</span>
+                        <span class="text-xs text-rose-500 font-medium">N+1</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">3. Lazy Loading</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">Simulasi bengkak query</p>
+                </button>
+
+                <button role="tab" data-tab="tab-4" aria-selected="false"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-rose-300 dark:hover:border-rose-800 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Tab 4</span>
+                        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Solusi</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">4. Eager Loading</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">Efisiensi with()</p>
+                </button>
+
+                <button role="tab" data-tab="tab-5" aria-selected="false"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-rose-300 dark:hover:border-rose-800 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Tab 5</span>
+                        <span class="text-xs text-slate-400 group-hover:text-rose-500">Visual</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">5. Alur visual</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">Peta relasi bertingkat</p>
+                </button>
+
+                <button role="tab" data-tab="tab-6" aria-selected="false"
+                    class="tab-btn group text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-rose-300 dark:hover:border-rose-800 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Tab 6</span>
+                        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">Proyek</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900 dark:text-white">6. Proyek Aktual</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">users &amp; kode_guru</p>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Tab Panels Container -->
+        <div id="tabPanels">
+
+            <!-- ==================== TAB 1: STRUKTUR TABEL ==================== -->
+            <section id="tab-1" role="tabpanel" class="tab-panel space-y-6">
+                <!-- Alur Belajar Tab 1 -->
+                <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Alur Tab 1 • Orientasi Data</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Pahami Peta Tabel Sebelum Menulis Kode Relasi
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Klik salah satu dari 4 tabel di bawah untuk melihat peran foreign key dan kolom utamanya.
+                                <strong>Langkah 2:</strong> Perhatikan bagaimana <code class="font-mono">lateness</code> terhubung ke <code class="font-mono">users.id</code> melalui <code class="font-mono">siswa_id</code> dan ke <code class="font-mono">guru.kode_guru</code> melalui <code class="font-mono">konselor_id</code>, serta peran <code class="font-mono">tahun_ajarans</code>.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-2"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-[#ff2d20] hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                            Lanjut ke Relasi Model →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Table Inspector -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left: 4 Tables Grid -->
+                    <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 1. Tabel lateness -->
+                        <div onclick="selectSchemaTable('lateness')" id="card-schema-lateness"
+                            class="schema-card cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border-2 border-[#ff2d20] p-4 shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-mono text-sm font-bold text-[#ff2d20] dark:text-rose-400">1. Tabel lateness</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Tabel Utama</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Menyimpan catatan keterlambatan siswa.</p>
+                            <ul class="space-y-1.5 text-xs font-mono text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <li>• <span class="font-semibold">id</span> (bigint unsigned, PK, auto increment)</li>
+                                <li>• <span class="text-amber-600 dark:text-amber-400 font-semibold">siswa_id</span> (bigint unsigned → users.id)</li>
+                                <li>• <span class="text-sky-600 dark:text-sky-400 font-semibold">konselor_id</span> (varchar(10) → guru.kode_guru)</li>
+                                <li>• <span class="font-semibold">date</span> (date), <span class="font-semibold">time</span> (time), <span class="font-semibold">reason</span> (varchar(255), nullable)</li>
+                                <li>• <span class="text-slate-500 dark:text-slate-400">created_at, updated_at</span> (timestamp)</li>
+                            </ul>
+                        </div>
+
+                        <!-- 2. Tabel users -->
+                        <div onclick="selectSchemaTable('users')" id="card-schema-users"
+                            class="schema-card cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-300 p-4 shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-mono text-sm font-bold text-amber-600 dark:text-amber-400">2. Tabel users</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Siswa &amp; Pengguna</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Data siswa dan pengguna aplikasi.</p>
+                            <ul class="space-y-1.5 text-xs font-mono text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <li>• <span class="font-semibold">id</span> (bigint unsigned, PK), <span class="font-semibold">nis, name, email, username</span></li>
+                                <li>• <span class="font-semibold">kelas, kelas_id, role, status_siswa</span></li>
+                                <li>• <span class="text-emerald-600 dark:text-emerald-400 font-semibold">kode_walikelas</span> (varchar(255) → guru.id)</li>
+                                <li>• <span class="font-semibold">tahun_ajaran</span> (varchar(10))</li>
+                            </ul>
+                        </div>
+
+                        <!-- 3. Tabel guru -->
+                        <div onclick="selectSchemaTable('guru')" id="card-schema-guru"
+                            class="schema-card cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-300 p-4 shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-mono text-sm font-bold text-sky-600 dark:text-sky-400">3. Tabel guru</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">Konselor &amp; Walikelas</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Data guru pencatat/konselor dan walikelas.</p>
+                            <ul class="space-y-1.5 text-xs font-mono text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <li>• <span class="font-semibold">id</span> (bigint, PK) — dihubungkan dari <span class="text-emerald-600 dark:text-emerald-400">users.kode_walikelas</span></li>
+                                <li>• <span class="text-sky-600 dark:text-sky-400 font-semibold">kode_guru</span> (varchar) — dihubungkan ke <span class="text-rose-600 dark:text-rose-400">lateness.konselor_id</span></li>
+                                <li>• <span class="font-semibold">nama_guru</span> (varchar)</li>
+                            </ul>
+                        </div>
+
+                        <!-- 4. Tabel tahun_ajarans -->
+                        <div onclick="selectSchemaTable('tahun_ajarans')" id="card-schema-tahun_ajarans"
+                            class="schema-card cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-300 p-4 shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">4. Tabel tahun_ajarans</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Periode Aktif</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Referensi tahun ajaran aplikasi.</p>
+                            <div class="text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800 leading-relaxed">
+                                Digunakan untuk mengambil tahun ajaran aktif secara dinamis (contoh kolom: <code class="font-mono">status = 'Aktif'</code> dan <code class="font-mono">tahun_ajaran</code>). Sesuaikan nama kolom dengan struktur tabel yang sebenarnya di database Anda.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Inspector & Joined Preview -->
+                    <div class="lg:col-span-4 space-y-4">
+                        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                            <div class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1">
+                                Penjelasan Mentor
+                            </div>
+                            <h4 id="schemaInspectorTitle" class="text-base font-bold text-slate-900 dark:text-white mb-2">
+                                1. Tabel lateness (Pusat Pencatatan)
+                            </h4>
+                            <p id="schemaInspectorDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Menyimpan catatan keterlambatan siswa dengan <code class="font-mono">siswa_id</code> mengarah ke <code class="font-mono">users.id</code> dan <code class="font-mono">konselor_id</code> (varchar(10)) mengarah ke <code class="font-mono">guru.kode_guru</code>, dilengkapi <code class="font-mono">date</code>, <code class="font-mono">time</code>, dan <code class="font-mono">reason</code>.
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-3">
+                                Hasil Akhir Rekap yang Diinginkan
+                            </h4>
+                            <div class="space-y-2.5 text-xs">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                    <div class="font-bold text-slate-900 dark:text-white">Andi • <span class="text-emerald-600 dark:text-emerald-400">X PPLG A</span></div>
+                                    <div class="text-slate-500 dark:text-slate-400 mt-0.5">Konselor: <span class="font-semibold text-sky-600 dark:text-sky-400">Pak Joyo</span> • 2026-12-01 (07:15)</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                    <div class="font-bold text-slate-900 dark:text-white">Budi • <span class="text-emerald-600 dark:text-emerald-400">X PPLG A</span></div>
+                                    <div class="text-slate-500 dark:text-slate-400 mt-0.5">Konselor: <span class="font-semibold text-sky-600 dark:text-sky-400">Pak Joyo</span> • 2026-12-01 (07:20)</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                    <div class="font-bold text-slate-900 dark:text-white">Citra • <span class="text-emerald-600 dark:text-emerald-400">X PPLG B</span></div>
+                                    <div class="text-slate-500 dark:text-slate-400 mt-0.5">Konselor: <span class="font-semibold text-sky-600 dark:text-sky-400">Bu Wiwik</span> • 2026-12-02 (07:10)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: MEMBUAT RELASI MODEL ==================== -->
+            <section id="tab-2" role="tabpanel" class="tab-panel hidden space-y-6">
+                <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Alur Tab 2 • Pemodelan Eloquent</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Hubungkan 4 Model dengan <code class="font-mono">belongsTo()</code> dan <code class="font-mono">hasMany()</code>
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Pilih file Model di bawah untuk membaca method relasinya.
+                                <strong>Langkah 2:</strong> Ingat aturan praktisnya: tabel yang menyimpan foreign key (<code class="font-mono">siswa_id</code>, <code class="font-mono">kelas_id</code>, <code class="font-mono">guru_id</code>) menggunakan <code class="font-mono">belongsTo</code>.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-3"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-[#ff2d20] hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                            Lanjut ke Lazy Loading →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Model Selector Tabs -->
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="selectModelFile('Lateness')" id="model-tab-Lateness"
+                        class="model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-[#ff2d20] text-white shadow-sm transition cursor-pointer">
+                        app/Models/Lateness.php
+                    </button>
+                    <button type="button" onclick="selectModelFile('Siswa')" id="model-tab-Siswa"
+                        class="model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-rose-300 transition cursor-pointer">
+                        app/Models/Siswa.php
+                    </button>
+                    <button type="button" onclick="selectModelFile('Kelas')" id="model-tab-Kelas"
+                        class="model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-rose-300 transition cursor-pointer">
+                        app/Models/Kelas.php
+                    </button>
+                    <button type="button" onclick="selectModelFile('Guru')" id="model-tab-Guru"
+                        class="model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-rose-300 transition cursor-pointer">
+                        app/Models/Guru.php
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 rounded-2xl bg-slate-900 text-slate-100 p-5 border border-slate-800 shadow-sm overflow-hidden">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                            <span id="modelCodeFilename" class="font-mono text-xs sm:text-sm text-rose-400 font-semibold">
+                                app/Models/Lateness.php
+                            </span>
+                            <button type="button" onclick="copyCurrentModelCode()"
+                                class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+                                Salin Kode
+                            </button>
+                        </div>
+                        <pre id="modelCodeBlock" class="font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto text-emerald-300"></pre>
+                    </div>
+
+                    <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Catatan Praktik</span>
+                            <h4 id="modelExplainTitle" class="text-base font-bold text-slate-900 dark:text-white mt-1 mb-2">
+                                Kenapa Lateness punya siswa() dan guru()?
+                            </h4>
+                            <p id="modelExplainBody" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Setiap catatan keterlambatan (<code class="font-mono">Lateness</code>) dimiliki oleh satu siswa (<code class="font-mono">siswa_id</code>) dan dicatat oleh satu guru (<code class="font-mono">guru_id</code>). Keduanya menggunakan <code class="font-mono">belongsTo</code>.
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                            <div class="font-bold text-slate-800 dark:text-slate-200">Ringkasan Arah Relasi:</div>
+                            <div class="text-slate-600 dark:text-slate-300">• <code class="font-mono">Lateness</code> → <code class="font-mono">belongsTo(Siswa)</code> &amp; <code class="font-mono">belongsTo(Guru)</code></div>
+                            <div class="text-slate-600 dark:text-slate-300">• <code class="font-mono">Siswa</code> → <code class="font-mono">belongsTo(Kelas)</code> &amp; <code class="font-mono">hasMany(Lateness)</code></div>
+                            <div class="text-slate-600 dark:text-slate-300">• <code class="font-mono">Kelas</code> → <code class="font-mono">hasMany(Siswa)</code></div>
+                            <div class="text-slate-600 dark:text-slate-300">• <code class="font-mono">Guru</code> → <code class="font-mono">hasMany(Lateness)</code></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: TANPA EAGER LOADING (LAZY LOADING) ==================== -->
+            <section id="tab-3" role="tabpanel" class="tab-panel hidden space-y-6">
+                <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Alur Tab 3 • Diagnosis Masalah (N+1 Query)</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Simulasi Lazy Loading: Lihat Bagaimana Query Membengkak!
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Geser slider jumlah catatan keterlambatan (misalnya ke <strong>100</strong> data).
+                                <strong>Langkah 2:</strong> Klik <strong>"Jalankan Simulasi Lazy Loading"</strong> untuk melihat lonjakan query saat Blade memanggil <code class="font-mono">siswa</code>, <code class="font-mono">kelas</code>, dan <code class="font-mono">guru</code>.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-4"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                            Lihat Solusi with() →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Code + Interactive N+1 Simulator -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Code Snippet -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800 shadow-sm">
+                            <div class="text-xs font-mono text-amber-400 mb-2 font-semibold">Controller (Tanpa with())</div>
+                            <pre class="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200">public function index()
+{
+    $data = Lateness::all();
+
+    return view('lateness.index', compact('data'));
+}</pre>
+                        </div>
+
+                        <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800 shadow-sm">
+                            <div class="text-xs font-mono text-rose-400 mb-2 font-semibold">Blade View (Memicu Query di Loop)</div>
+                            <pre class="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200">@foreach ($data as $item)
+    &lt;tr&gt;
+        &lt;td&gt;{{ $item->siswa->nama_siswa }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->siswa->kelas->nama_kelas }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->guru->nama_guru }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->tanggal }}&lt;/td&gt;
+    &lt;/tr&gt;
+@endforeach</pre>
+                        </div>
+                    </div>
+
+                    <!-- Simulator Panel -->
+                    <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex-1">
+                                <label for="lazyRecordSlider" class="block text-sm font-bold text-slate-900 dark:text-white">
+                                    Jumlah Catatan Keterlambatan: <span id="lazyRecordCountLabel" class="text-rose-600 dark:text-rose-400 font-mono">100</span> data
+                                </label>
+                                <input id="lazyRecordSlider" type="range" min="3" max="200" step="1" value="100"
+                                    class="w-full mt-2 accent-[#ff2d20] cursor-pointer">
+                                <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                                    <span>3 (data contoh)</span>
+                                    <span>100 (ilustrasi)</span>
+                                    <span>200</span>
+                                </div>
+                            </div>
+
+                            <button id="runLazySimBtn" type="button"
+                                class="px-5 py-3 rounded-xl bg-[#ff2d20] hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition shrink-0 cursor-pointer">
+                                Jalankan Simulasi Lazy Loading
+                            </button>
+                        </div>
+
+                        <!-- Query Breakdown Table -->
+                        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                            <table class="w-full text-sm">
+                                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-2.5 text-left font-semibold">Proses</th>
+                                        <th class="px-4 py-2.5 text-right font-semibold">Jumlah Query</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-xs sm:text-sm">
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-sans">Mengambil data <code class="font-mono">lateness</code></td>
+                                        <td id="lazyQMain" class="px-4 py-2.5 text-right font-bold">1</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-sans">Mengambil data <code class="font-mono">siswa</code></td>
+                                        <td id="lazyQSiswa" class="px-4 py-2.5 text-right font-bold text-amber-600 dark:text-amber-400">100</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-sans">Mengambil data <code class="font-mono">kelas</code></td>
+                                        <td id="lazyQKelas" class="px-4 py-2.5 text-right font-bold text-amber-600 dark:text-amber-400">100</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-sans">Mengambil data <code class="font-mono">guru</code></td>
+                                        <td id="lazyQGuru" class="px-4 py-2.5 text-right font-bold text-amber-600 dark:text-amber-400">100</td>
+                                    </tr>
+                                    <tr class="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold">
+                                        <td class="px-4 py-3 font-sans">Total Query (Ilustrasi)</td>
+                                        <td id="lazyQTotal" class="px-4 py-3 text-right text-base">301</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Visual Query Bar -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium">
+                                <span class="text-slate-500 dark:text-slate-400">Beban Query Database</span>
+                                <span id="lazyStatusBadge" class="text-rose-600 dark:text-rose-400 font-semibold">301 Query — Risiko N+1 Query</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div id="lazyBarFill" class="h-full bg-gradient-to-r from-amber-500 to-rose-600 transition-all duration-500" style="width: 75%;"></div>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            *Catatan: Jumlah sebenarnya bisa berbeda tergantung data dan relasi yang diakses, namun pola ini menggambarkan masalah klasik <strong>N+1 Query</strong> saat relasi diambil berulang kali di dalam loop.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: MENGGUNAKAN EAGER LOADING ==================== -->
+            <section id="tab-4" role="tabpanel" class="tab-panel hidden space-y-6">
+                <div class="rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Alur Tab 4 • Optimasi dengan with()</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Solusi Efisien: Cukup Ubah Controller, Blade Tetap Sama!
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Perhatikan pemanggilan <code class="font-mono">Lateness::with(['siswa.kelas', 'guru'])->get()</code>.
+                                <strong>Langkah 2:</strong> Bandingkan jumlah query-nya dengan Lazy Loading meskipun jumlah data mencapai ratusan.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-5"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-[#ff2d20] hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                            Lihat Alur Visual →
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-6 space-y-4">
+                        <div class="rounded-2xl bg-slate-900 text-slate-100 p-5 border border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-emerald-400 font-semibold">Controller (Dengan Eager Loading)</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Diperbaiki</span>
+                            </div>
+                            <pre class="font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto text-emerald-200">public function index()
+{
+    $data = Lateness::with([
+        'siswa.kelas',
+        'guru'
+    ])->get();
+
+    return view('lateness.index', compact('data'));
+}</pre>
+                        </div>
+
+                        <div class="rounded-2xl bg-slate-900 text-slate-100 p-5 border border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-sky-400 font-semibold">Blade View (Tidak Perlu Diubah!)</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">Tetap Sama</span>
+                            </div>
+                            <pre class="font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto text-slate-200">@foreach ($data as $item)
+    &lt;tr&gt;
+        &lt;td&gt;{{ $item->siswa->nama_siswa }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->siswa->kelas->nama_kelas }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->guru->nama_guru }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->tanggal }}&lt;/td&gt;
+    &lt;/tr&gt;
+@endforeach</pre>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+                        <div>
+                            <h4 class="text-base font-bold text-slate-900 dark:text-white">
+                                ~4 Query Utama Saja (Lebih Efisien!)
+                            </h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                Laravel tidak lagi mengambil relasi satu per satu di setiap baris. Data terkait dikumpulkan dan dicocokkan dengan rapi:
+                            </p>
+                        </div>
+
+                        <ol class="space-y-3 text-sm">
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white">Mengambil data <code class="font-mono">lateness</code></div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Mengambil daftar catatan keterlambatan utama.</div>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white">Mengambil data <code class="font-mono">siswa</code> yang berelasi</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Mengambil siswa terkait sekaligus (misalnya <code class="font-mono">WHERE id IN (10, 12, 15)</code>).</div>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white">Mengambil data <code class="font-mono">kelas</code> yang berelasi</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Diambil melalui dot notation <code class="font-mono">'siswa.kelas'</code>.</div>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white">Mengambil data <code class="font-mono">guru</code> yang berelasi</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Mengambil seluruh guru pencatat sekaligus.</div>
+                                </div>
+                            </li>
+                        </ol>
+
+                        <!-- Side by side comparison for current slider value -->
+                        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                    Untuk <span id="eagerCompareCount" class="font-mono">100</span> catatan keterlambatan:
+                                </div>
+                                <div class="text-sm font-bold text-emerald-900 dark:text-emerald-100 mt-0.5">
+                                    Eager Loading hanya ~4 query utama!
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">Hemat ~98%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== PERBANDINGAN: EAGER LOADING vs JOIN vs ELOQUENT BIASA ==================== -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                                Perbandingan Pendekatan di Laravel
+                            </span>
+                            <h4 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Eager Loading (<code class="font-mono">with()</code>) vs SQL <code class="font-mono">JOIN</code> vs Eloquent Biasa (Lazy)
+                            </h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                Ketiganya sering dipakai untuk mengambil data lintas tabel, tetapi mekanisme eksekusi SQL dan hasil objek Eloquent-nya berbeda.
+                            </p>
+                        </div>
+
+                        <!-- Interactive Comparison Switcher -->
+                        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start md:self-center shrink-0" role="group" aria-label="Pilih Fokus Perbandingan">
+                            <button type="button" onclick="selectComparisonFocus('eager')" id="cmp-btn-eager"
+                                class="cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm transition cursor-pointer">
+                                with() Eager
+                            </button>
+                            <button type="button" onclick="selectComparisonFocus('join')" id="cmp-btn-join"
+                                class="cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                                SQL JOIN
+                            </button>
+                            <button type="button" onclick="selectComparisonFocus('lazy')" id="cmp-btn-lazy"
+                                class="cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                                Eloquent Biasa
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Matrix Table -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="w-full text-xs sm:text-sm">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-semibold">Aspek</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-emerald-700 dark:text-emerald-400">Eager Loading (<code class="font-mono">with()</code>)</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-indigo-700 dark:text-indigo-400">SQL <code class="font-mono">JOIN</code> (<code class="font-mono">join()</code>)</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-rose-700 dark:text-rose-400">Eloquent Biasa (Lazy)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 align-top">
+                                <tr id="cmp-row-eager" class="cmp-row bg-emerald-50/40 dark:bg-emerald-950/15 transition">
+                                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">Cara Kerja</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Menjalankan query terpisah per relasi (misalnya pakai <code class="font-mono">WHERE IN (...)</code>) lalu merangkainya ke objek Eloquent.</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Menggabungkan baris antar-tabel langsung di tingkat database dalam 1 query SQL.</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Mengambil data utama dulu, lalu menjalankan query baru tiap kali relasi diakses saat loop.</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">Jumlah Query (100 data)</td>
+                                    <td class="px-4 py-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">~4 query utama</td>
+                                    <td class="px-4 py-3 font-mono font-bold text-indigo-700 dark:text-indigo-400">1 query gabungan</td>
+                                    <td class="px-4 py-3 font-mono font-bold text-rose-700 dark:text-rose-400">Membengkak (bisa ratusan)</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">Struktur Hasil &amp; Kolom</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Relasi rapi sebagai objek terpisah (<code class="font-mono">$item->siswa->name</code>), aman dari tabrakan nama kolom <code class="font-mono">id</code>.</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Kolom bercampur dalam satu baris hasil; perlu hati-hati alias kolom (<code class="font-mono">select()</code>) agar <code class="font-mono">id</code> tidak tertimpa.</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Objek relasi rapi, tetapi lambat jika relasi diakses berulang pada banyak baris.</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">Kapan Paling Cocok?</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Menampilkan data utama beserta relasi/bertingkat di Blade/API dengan kode bersih dan aman.</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Filtering/sorting/agregasi berat berdasarkan kolom tabel lain (misalnya urut berdasarkan nama siswa/kelas).</td>
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">Hanya mengambil 1 data tunggal atau relasi jarang dipakai; hindari untuk daftar banyak baris.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Dynamic Code & Mentor Insight Box -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                        <div class="lg:col-span-7 rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <span id="cmpCodeLabel" class="font-mono text-xs text-emerald-400 font-semibold">
+                                    Contoh Eager Loading (with())
+                                </span>
+                                <span id="cmpBadgeText" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">
+                                    Direkomendasikan untuk Relasi Tampilan
+                                </span>
+                            </div>
+                            <pre id="cmpCodeBlock" class="font-mono text-xs leading-relaxed overflow-x-auto text-emerald-200"></pre>
+                        </div>
+
+                        <div class="lg:col-span-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 flex flex-col justify-center">
+                            <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
+                                Penjelasan Pengajar
+                            </div>
+                            <h5 id="cmpInsightTitle" class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
+                                Mengapa Eager Loading bukan JOIN?
+                            </h5>
+                            <p id="cmpInsightDesc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <code class="font-mono">with()</code> tidak melakukan <code class="font-mono">INNER JOIN</code>. Laravel mengambil data <code class="font-mono">lateness</code>, lalu mengambil data relasi menggunakan query terpisah berpola <code class="font-mono">WHERE ... IN (...)</code> dan menempelkannya ke masing-masing model. Hasilnya tetap berupa objek relasi Eloquent yang jelas dan mudah dibaca di Blade.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 5: GAMBARAN ALUR EAGER LOADING ==================== -->
+            <section id="tab-5" role="tabpanel" class="tab-panel hidden space-y-6">
+                <div class="rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Alur Tab 5 • Visualisasi Arsitektur</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Gambaran Alur Eager Loading &amp; Relasi Bertingkat
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Klik setiap simpul (node) pada alur di bawah untuk menelusuri bagaimana <code class="font-mono">Lateness</code> merangkai <code class="font-mono">Siswa</code>, <code class="font-mono">Kelas</code>, dan <code class="font-mono">Guru</code> menuju Rekap Keterlambatan.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-6"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                            Terapkan ke Proyek Aktual →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Flow Diagram -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
+                        <!-- Node 1: Tabel Lateness -->
+                        <button type="button" onclick="inspectFlowNode('lateness')" id="flow-node-lateness"
+                            class="flow-node w-full text-left p-4 rounded-2xl border-2 border-[#ff2d20] bg-rose-50/70 dark:bg-rose-950/30 transition cursor-pointer">
+                            <div class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">Sumber Data</div>
+                            <div class="font-bold text-base text-slate-900 dark:text-white mt-0.5">Tabel Lateness</div>
+                            <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">Data utama keterlambatan</div>
+                        </button>
+
+                        <!-- Connector -->
+                        <div class="hidden md:flex flex-col items-center justify-center text-slate-400">
+                            <span class="text-[11px] font-mono mb-1">with([...])</span>
+                            <svg class="w-6 h-6 text-rose-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                            </svg>
+                        </div>
+
+                        <!-- Branch Column: Siswa -> Kelas & Guru -->
+                        <div class="md:col-span-2 space-y-3">
+                            <!-- Siswa -> Kelas -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                                <button type="button" onclick="inspectFlowNode('siswa')" id="flow-node-siswa"
+                                    class="flow-node w-full text-left p-3.5 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 hover:border-amber-500 transition cursor-pointer">
+                                    <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">Relasi Siswa</div>
+                                    <div class="font-bold text-sm text-slate-900 dark:text-white">Siswa</div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Identitas siswa</div>
+                                </button>
+
+                                <button type="button" onclick="inspectFlowNode('kelas')" id="flow-node-kelas"
+                                    class="flow-node w-full text-left p-3.5 rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 hover:border-emerald-500 transition cursor-pointer">
+                                    <div class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Relasi Bertingkat</div>
+                                    <div class="font-bold text-sm text-slate-900 dark:text-white">Kelas</div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Via <code class="font-mono">siswa.kelas</code></div>
+                                </button>
+                            </div>
+
+                            <!-- Guru -->
+                            <button type="button" onclick="inspectFlowNode('guru')" id="flow-node-guru"
+                                class="flow-node w-full text-left p-3.5 rounded-2xl border border-sky-300 dark:border-sky-800 bg-sky-50/60 dark:bg-sky-950/20 hover:border-sky-500 transition cursor-pointer">
+                                <div class="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-400">Guru Pencatat</div>
+                                <div class="font-bold text-sm text-slate-900 dark:text-white">Guru</div>
+                                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Diambil lewat relasi <code class="font-mono">'guru'</code></div>
+                            </button>
+                        </div>
+
+                        <!-- Output: Rekap Keterlambatan -->
+                        <button type="button" onclick="inspectFlowNode('rekap')" id="flow-node-rekap"
+                            class="flow-node w-full text-left p-4 rounded-2xl border border-purple-300 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/25 hover:border-purple-500 transition cursor-pointer">
+                            <div class="text-[11px] font-bold uppercase text-purple-700 dark:text-purple-400">Tampilan Blade</div>
+                            <div class="font-bold text-base text-slate-900 dark:text-white mt-0.5">Rekap Keterlambatan</div>
+                            <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                                Nama siswa • Kelas • Guru pencatat • Tanggal
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Node Detail Box -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                            Detail Alur Terpilih
+                        </div>
+                        <h4 id="flowDetailTitle" class="text-base font-bold text-slate-900 dark:text-white mt-1">
+                            Tabel Lateness — Data utama keterlambatan
+                        </h4>
+                        <p id="flowDetailDesc" class="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                            Menjadi titik awal query <code class="font-mono">Lateness::with(['siswa.kelas', 'guru'])->get()</code>. Setiap baris membawa <code class="font-mono">siswa_id</code>, <code class="font-mono">guru_id</code>, dan <code class="font-mono">tanggal</code>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 6: DISESUAIKAN DENGAN PROYEK AKTUAL ==================== -->
+            <section id="tab-6" role="tabpanel" class="tab-panel hidden space-y-6">
+                <div class="rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Alur Tab 6 • Penerapan Proyek Nyata (PPLG)</span>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                                Disesuaikan dengan Struktur <code class="font-mono">users</code> &amp; <code class="font-mono">guru.kode_guru</code>
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                <strong>Langkah 1:</strong> Perhatikan perbedaan skema pada proyek aplikasi keterlambatan kita: siswa berada di tabel <code class="font-mono">users</code> (bukan <code class="font-mono">siswas</code>) dan relasi konselor/guru memakai kolom <code class="font-mono">kode_guru</code>.
+                                <strong>Langkah 2:</strong> Salin dan terapkan pola <code class="font-mono">Lateness::with(['siswa', 'konselor'])</code> ke proyek praktik Anda.
+                            </p>
+                        </div>
+                        <button type="button" data-goto-tab="tab-1"
+                            class="self-start sm:self-center px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold transition shrink-0 cursor-pointer">
+                            ← Ulangi dari Tab 1
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Relation Mapping Table -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <h4 class="text-base font-bold text-slate-900 dark:text-white mb-3">
+                        Pemetaan Relasi Pada Proyek Aktual
+                    </h4>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Tabel</th>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Kolom</th>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Terhubung ke / Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-xs sm:text-sm">
+                                <tr>
+                                    <td class="px-4 py-2.5 font-semibold text-rose-600 dark:text-rose-400">lateness</td>
+                                    <td class="px-4 py-2.5">siswa_id</td>
+                                    <td class="px-4 py-2.5 text-emerald-600 dark:text-emerald-400 font-semibold">users.id</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2.5 font-semibold text-rose-600 dark:text-rose-400">lateness</td>
+                                    <td class="px-4 py-2.5">konselor_id</td>
+                                    <td class="px-4 py-2.5 text-sky-600 dark:text-sky-400 font-semibold">guru.kode_guru</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2.5 font-semibold text-sky-600 dark:text-sky-400">guru</td>
+                                    <td class="px-4 py-2.5">kode_guru</td>
+                                    <td class="px-4 py-2.5 font-sans text-slate-600 dark:text-slate-300">Identitas guru</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3 Code Blocks: Model, Controller, Blade -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Model Lateness -->
+                    <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800 shadow-sm">
+                        <div class="text-xs font-mono text-rose-400 font-semibold mb-2">1. Model Lateness.php</div>
+                        <pre class="font-mono text-xs leading-relaxed overflow-x-auto text-emerald-300">public function siswa()
+{
+    return $this->belongsTo(
+        User::class,
+        'siswa_id',
+        'id'
+    );
+}
+
+public function konselor()
+{
+    return $this->belongsTo(
+        Guru::class,
+        'konselor_id',
+        'kode_guru'
+    );
+}</pre>
+                    </div>
+
+                    <!-- Controller -->
+                    <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800 shadow-sm">
+                        <div class="text-xs font-mono text-amber-400 font-semibold mb-2">2. Controller Eager Loading</div>
+                        <pre class="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200">public function index()
+{
+    $data = Lateness::with([
+        'siswa',
+        'konselor'
+    ])
+    ->latest()
+    ->get();
+
+    return view('lateness.index', compact('data'));
+}</pre>
+                    </div>
+
+                    <!-- Blade -->
+                    <div class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-800 shadow-sm">
+                        <div class="text-xs font-mono text-sky-400 font-semibold mb-2">3. Blade View</div>
+                        <pre class="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200">@foreach ($data as $item)
+    &lt;tr&gt;
+        &lt;td&gt;{{ $item->siswa->name }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->konselor->nama_guru }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->tanggal }}&lt;/td&gt;
+        &lt;td&gt;{{ $item->keterangan }}&lt;/td&gt;
+    &lt;/tr&gt;
+@endforeach</pre>
+                    </div>
+                </div>
+
+                <!-- Takeaway Box -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                        <strong class="text-[#ff2d20] dark:text-rose-400">Intinya:</strong> Pada aplikasi keterlambatan Anda, cukup menggunakan <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">Lateness::with(['siswa', 'konselor'])->get();</code>. Laravel akan mengambil data keterlambatan sekaligus data siswa dan guru pencatatnya dengan lebih efisien. Sesuaikan <code class="font-mono">name</code>, <code class="font-mono">tanggal</code>, dan <code class="font-mono">keterangan</code> dengan nama kolom aktual jika berbeda.
+                    </p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Bottom Prev / Next Step Controls -->
+        <div class="mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+            <button id="prevTabBtn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-semibold transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                ← Tahap Sebelumnya
+            </button>
+            <span id="bottomStepText" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                Tab 1 dari 6
+            </span>
+            <button id="nextTabBtn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-[#ff2d20] hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                Tahap Berikutnya →
+            </button>
+        </div>
+    </main>
+
+    <!-- Toast Notification (Non-blocking UI feedback, no alert()) -->
+    <div id="toastBanner"
+        class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-xl border border-slate-700 flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toastMessage">Tersalin ke clipboard.</span>
+    </div>
+
+    <script>
+        /**
+         * State & Metadata Konfigurasi Aplikasi Pembelajaran Interaktif
+         */
+        const TAB_ORDER = ['tab-1', 'tab-2', 'tab-3', 'tab-4', 'tab-5', 'tab-6'];
+        let currentTabIndex = 0;
+        let currentModelName = 'Lateness';
+
+        const SCHEMA_DETAILS = {
+            lateness: {
+                title: '1. Tabel lateness (Pusat Pencatatan)',
+                desc: 'Menyimpan catatan keterlambatan siswa: <code>id</code> (bigint unsigned, PK, auto increment), <code>siswa_id</code> (bigint unsigned &rarr; <code>users.id</code>), <code>konselor_id</code> (varchar(10) &rarr; <code>guru.kode_guru</code>), <code>date</code>, <code>time</code>, <code>reason</code> (nullable), serta <code>created_at</code> dan <code>updated_at</code>.'
+            },
+            users: {
+                title: '2. Tabel users (Data Siswa &amp; Pengguna Aplikasi)',
+                desc: 'Menyimpan <code>id</code> (bigint unsigned, PK), <code>nis</code>, <code>name</code>, <code>email</code>, <code>username</code>, <code>kelas</code>, <code>kelas_id</code>, <code>role</code>, <code>status_siswa</code>, <code>kode_walikelas</code> (varchar(255) &rarr; <code>guru.id</code>), dan <code>tahun_ajaran</code> (varchar(10)).'
+            },
+            guru: {
+                title: '3. Tabel guru (Konselor &amp; Walikelas)',
+                desc: 'Memiliki <code>id</code> (bigint, PK) yang dihubungkan dari <code>users.kode_walikelas</code>, <code>kode_guru</code> (varchar) yang dihubungkan ke <code>lateness.konselor_id</code>, serta <code>nama_guru</code> (varchar).'
+            },
+            tahun_ajarans: {
+                title: '4. Tabel tahun_ajarans (Tahun Ajaran Aktif)',
+                desc: 'Digunakan untuk mengambil tahun ajaran aktif secara dinamis (contoh kolom: <code>status = \'Aktif\'</code> dan <code>tahun_ajaran</code>). Sesuaikan nama kolom dengan struktur tabel yang sebenarnya di database Anda.'
+            }
+        };
+
+        const MODEL_DATA = {
+            Lateness: {
+                filename: 'app/Models/Lateness.php',
+                title: 'Kenapa Lateness punya siswa() dan guru()?',
+                body: 'Setiap catatan keterlambatan dimiliki oleh satu siswa (siswa_id) dan dicatat oleh satu guru (guru_id). Keduanya menggunakan relasi belongsTo().',
+                code: `public function siswa()
+{
+    return $this->belongsTo(Siswa::class, 'siswa_id');
+}
+
+public function guru()
+{
+    return $this->belongsTo(Guru::class, 'guru_id');
+}`
+            },
+            Siswa: {
+                filename: 'app/Models/Siswa.php',
+                title: 'Siswa Terhubung ke Kelas dan Punya Banyak Lateness',
+                body: 'Satu siswa berada di satu kelas (belongsTo Kelas), namun bisa memiliki banyak riwayat keterlambatan (hasMany Lateness).',
+                code: `public function kelas()
+{
+    return $this->belongsTo(Kelas::class, 'kelas_id');
+}
+
+public function lateness()
+{
+    return $this->hasMany(Lateness::class, 'siswa_id');
+}`
+            },
+            Kelas: {
+                filename: 'app/Models/Kelas.php',
+                title: 'Satu Kelas Memiliki Banyak Siswa',
+                body: 'Kelas X PPLG A atau X PPLG B menaungi banyak siswa melalui foreign key kelas_id pada tabel siswas.',
+                code: `public function siswas()
+{
+    return $this->hasMany(Siswa::class, 'kelas_id');
+}`
+            },
+            Guru: {
+                filename: 'app/Models/Guru.php',
+                title: 'Satu Guru Bisa Mencatat Banyak Keterlambatan',
+                body: 'Guru piket atau guru BK dapat mencatat banyak kejadian keterlambatan siswa melalui kolom guru_id.',
+                code: `public function lateness()
+{
+    return $this->hasMany(Lateness::class, 'guru_id');
+}`
+            }
+        };
+
+        const FLOW_DETAILS = {
+            lateness: {
+                title: 'Tabel Lateness — Data utama keterlambatan',
+                desc: 'Menjadi sumber utama data keterlambatan. Memuat tanggal, keterangan, serta foreign key menuju siswa dan guru.'
+            },
+            siswa: {
+                title: 'Siswa — Relasi siswa',
+                desc: 'Diambil sekaligus melalui eager loading sehingga nama siswa tersedia tanpa query per baris di dalam Blade.'
+            },
+            kelas: {
+                title: 'Kelas — Relasi bertingkat (siswa.kelas)',
+                desc: 'Karena data kelas berada pada tabel kelas yang berelasi dengan siswa, kita gunakan dot notation "siswa.kelas" di dalam with().'
+            },
+            guru: {
+                title: 'Guru — Guru pencatat',
+                desc: 'Diambil melalui relasi "guru" agar nama guru pencatat tampil efisien di halaman rekap.'
+            },
+            rekap: {
+                title: 'Rekap Keterlambatan — Nama siswa • Kelas • Guru pencatat • Tanggal',
+                desc: 'Tampilan akhir pada Blade merender seluruh informasi dengan cepat karena seluruh relasi sudah dimuat di awal.'
+            }
+        };
+
+        const COMPARISON_DETAILS = {
+            eager: {
+                btnId: 'cmp-btn-eager',
+                activeClasses: 'cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm transition cursor-pointer',
+                label: 'Contoh Eager Loading (with())',
+                badge: 'Direkomendasikan untuk Relasi Tampilan',
+                badgeClass: 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold',
+                code: `// Mengambil relasi sekaligus dengan ~4 query utama
+$data = Lateness::with(['siswa.kelas', 'guru'])->get();
+
+// Di Blade tetap bersih sebagai objek relasi:
+// $item->siswa->nama_siswa, $item->guru->nama_guru`,
+                title: 'Mengapa Eager Loading bukan JOIN?',
+                desc: '<code class="font-mono">with()</code> tidak melakukan <code class="font-mono">INNER JOIN</code>. Laravel mengambil data <code class="font-mono">lateness</code>, lalu mengambil data relasi menggunakan query terpisah berpola <code class="font-mono">WHERE ... IN (...)</code> dan menempelkannya ke masing-masing model. Hasilnya tetap berupa objek relasi Eloquent yang jelas dan mudah dibaca di Blade.'
+            },
+            join: {
+                btnId: 'cmp-btn-join',
+                activeClasses: 'cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-sm transition cursor-pointer',
+                label: 'Contoh SQL JOIN (Query Builder / Eloquent)',
+                badge: 'Cocok untuk Filter / Sorting Lintas Tabel',
+                badgeClass: 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold',
+                code: `// Menggabungkan tabel langsung dalam 1 query SQL
+$data = Lateness::query()
+    ->join('users', 'lateness.siswa_id', '=', 'users.id')
+    ->join('guru', 'lateness.konselor_id', '=', 'guru.kode_guru')
+    ->select('lateness.*', 'users.name as nama_siswa', 'guru.nama_guru')
+    ->orderBy('users.name')
+    ->get();`,
+                title: 'Kapan Sebaiknya Pakai SQL JOIN?',
+                desc: 'Gunakan <code class="font-mono">join()</code> saat Anda perlu mengurutkan (<code class="font-mono">orderBy</code>) atau memfilter (<code class="font-mono">where</code>) data utama berdasarkan kolom tabel lain dalam satu query SQL. Perhatikan alias kolom (<code class="font-mono">as</code>) agar kolom seperti <code class="font-mono">id</code> tidak saling menimpa.'
+            },
+            lazy: {
+                btnId: 'cmp-btn-lazy',
+                activeClasses: 'cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 shadow-sm transition cursor-pointer',
+                label: 'Contoh Eloquent Biasa (Tanpa with() / Lazy Loading)',
+                badge: 'Rentan N+1 Query pada Banyak Data',
+                badgeClass: 'text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold',
+                code: `// Hanya 1 query awal untuk Lateness
+$data = Lateness::all();
+
+// Namun di Blade, tiap baris memicu query baru saat relasi dipanggil:
+// {{ $item->siswa->name }} -> query lagi jika belum dimuat`,
+                title: 'Bedanya dengan Eloquent Biasa?',
+                desc: 'Secara sintaks, mengakses <code class="font-mono">$item->siswa</code> tetap menggunakan Eloquent. Bedanya, tanpa <code class="font-mono">with()</code>, relasi baru di-query saat diakses (lazy). Jika ada 100 baris dan relasi diakses per baris, jumlah query bisa membengkak.'
+            }
+        };
+
+        /**
+         * Tab 4: Memilih fokus perbandingan Eager Loading vs SQL JOIN vs Eloquent Biasa
+         */
+        function selectComparisonFocus(focusKey) {
+            const info = COMPARISON_DETAILS[focusKey];
+            if (!info) return;
+
+            document.querySelectorAll('.cmp-focus-btn').forEach((btn) => {
+                const isSelected = btn.id === info.btnId;
+                if (isSelected) {
+                    btn.className = info.activeClasses;
+                } else {
+                    btn.className = 'cmp-focus-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                }
+            });
+
+            document.getElementById('cmpCodeLabel').textContent = info.label;
+            const badgeEl = document.getElementById('cmpBadgeText');
+            badgeEl.textContent = info.badge;
+            badgeEl.className = info.badgeClass;
+            document.getElementById('cmpCodeBlock').textContent = info.code;
+            document.getElementById('cmpInsightTitle').textContent = info.title;
+            document.getElementById('cmpInsightDesc').innerHTML = info.desc;
+        }
+
+        /**
+         * Menampilkan notifikasi toast non-blocking
+         */
+        function showToast(message) {
+            const toast = document.getElementById('toastBanner');
+            const msgEl = document.getElementById('toastMessage');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2400);
+        }
+
+        /**
+         * Mengatur perpindahan tab utama (1 s.d. 6) dan memperbarui progres belajar
+         */
+        function switchToTab(tabId) {
+            try {
+                const idx = TAB_ORDER.indexOf(tabId);
+                if (idx === -1) return;
+
+                currentTabIndex = idx;
+
+                // Update panel visibility
+                document.querySelectorAll('.tab-panel').forEach((panel) => {
+                    panel.classList.toggle('hidden', panel.id !== tabId);
+                });
+
+                // Update tab button styles & aria-selected
+                document.querySelectorAll('.tab-btn').forEach((btn) => {
+                    const isActive = btn.getAttribute('data-tab') === tabId;
+                    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+
+                    if (isActive) {
+                        btn.classList.remove('border-slate-200', 'dark:border-slate-800', 'bg-white/70', 'dark:bg-slate-900/60');
+                        btn.classList.add('border-2', 'border-[#ff2d20]', 'bg-white', 'dark:bg-slate-900', 'shadow-sm');
+                    } else {
+                        btn.classList.remove('border-2', 'border-[#ff2d20]', 'shadow-sm');
+                        btn.classList.add('border', 'border-slate-200', 'dark:border-slate-800', 'bg-white/70', 'dark:bg-slate-900/60');
+                    }
+                });
+
+                // Update progress bar & step indicators
+                const pct = ((currentTabIndex + 1) / TAB_ORDER.length) * 100;
+                document.getElementById('learningProgressBar').style.width = `${pct}%`;
+                document.getElementById('headerStepIndicator').textContent = `${currentTabIndex + 1} / ${TAB_ORDER.length}`;
+                document.getElementById('bottomStepText').textContent = `Tab ${currentTabIndex + 1} dari ${TAB_ORDER.length}`;
+
+                document.getElementById('prevTabBtn').disabled = currentTabIndex === 0;
+                document.getElementById('nextTabBtn').disabled = currentTabIndex === TAB_ORDER.length - 1;
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (err) {
+                console.error('Gagal mengganti tab:', err);
+            }
+        }
+
+        /**
+         * Tab 1: Memilih kartu skema database
+         */
+        function selectSchemaTable(tableKey) {
+            const detail = SCHEMA_DETAILS[tableKey];
+            if (!detail) return;
+
+            document.querySelectorAll('.schema-card').forEach((card) => {
+                const isSelected = card.id === `card-schema-${tableKey}`;
+                card.classList.toggle('border-2', isSelected);
+                card.classList.toggle('border-[#ff2d20]', isSelected);
+                card.classList.toggle('border', !isSelected);
+                card.classList.toggle('border-slate-200', !isSelected);
+                card.classList.toggle('dark:border-slate-800', !isSelected);
+            });
+
+            document.getElementById('schemaInspectorTitle').textContent = detail.title;
+            document.getElementById('schemaInspectorDesc').innerHTML = detail.desc;
+        }
+
+        /**
+         * Tab 2: Memilih file Model Eloquent
+         */
+        function selectModelFile(modelKey) {
+            const info = MODEL_DATA[modelKey];
+            if (!info) return;
+
+            currentModelName = modelKey;
+
+            document.querySelectorAll('.model-tab-btn').forEach((btn) => {
+                const isSelected = btn.id === `model-tab-${modelKey}`;
+                if (isSelected) {
+                    btn.className = 'model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-[#ff2d20] text-white shadow-sm transition cursor-pointer';
+                } else {
+                    btn.className = 'model-tab-btn px-4 py-2 rounded-xl text-sm font-mono font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-rose-300 transition cursor-pointer';
+                }
+            });
+
+            document.getElementById('modelCodeFilename').textContent = info.filename;
+            document.getElementById('modelCodeBlock').textContent = info.code;
+            document.getElementById('modelExplainTitle').textContent = info.title;
+            document.getElementById('modelExplainBody').innerHTML = info.body;
+        }
+
+        /**
+         * Menyalin kode model aktif menggunakan execCommand agar kompatibel di iframe
+         */
+        function copyCurrentModelCode() {
+            try {
+                const codeText = document.getElementById('modelCodeBlock').textContent;
+                const textarea = document.createElement('textarea');
+                textarea.value = codeText;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'absolute';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                showToast(`Kode ${currentModelName}.php berhasil disalin.`);
+            } catch (err) {
+                showToast('Tidak dapat menyalin kode secara otomatis.');
+            }
+        }
+
+        /**
+         * Tab 3 & 4: Menghitung ilustrasi jumlah query N+1 pada Lazy Loading
+         */
+        function updateLazySimulation(animatePulse = false) {
+            const slider = document.getElementById('lazyRecordSlider');
+            const n = parseInt(slider.value, 10) || 100;
+
+            const qMain = 1;
+            const qSiswa = n;
+            const qKelas = n;
+            const qGuru = n;
+            const total = qMain + qSiswa + qKelas + qGuru;
+
+            document.getElementById('lazyRecordCountLabel').textContent = n;
+            document.getElementById('eagerCompareCount').textContent = n;
+
+            document.getElementById('lazyQMain').textContent = qMain;
+            document.getElementById('lazyQSiswa').textContent = qSiswa;
+            document.getElementById('lazyQKelas').textContent = qKelas;
+            document.getElementById('lazyQGuru').textContent = qGuru;
+            document.getElementById('lazyQTotal').textContent = total;
+
+            document.getElementById('lazyStatusBadge').textContent = `${total} Query — Ilustrasi N+1 Query`;
+
+            const widthPct = Math.min(100, Math.max(12, Math.round((total / 601) * 100)));
+            const barEl = document.getElementById('lazyBarFill');
+            barEl.style.width = `${widthPct}%`;
+
+            if (animatePulse) {
+                barEl.classList.add('animate-node');
+                setTimeout(() => barEl.classList.remove('animate-node'), 1200);
+                showToast(`Simulasi selesai: ${n} data menghasilkan ${total} query ilustrasi.`);
+            }
+        }
+
+        /**
+         * Tab 5: Memeriksa detail simpul pada gambaran alur Eager Loading
+         */
+        function inspectFlowNode(nodeKey) {
+            const detail = FLOW_DETAILS[nodeKey];
+            if (!detail) return;
+
+            document.getElementById('flowDetailTitle').textContent = detail.title;
+            document.getElementById('flowDetailDesc').innerHTML = detail.desc;
+        }
+
+        /**
+         * Mengatur tema terang/gelap
+         */
+        function initThemeToggle() {
+            const btn = document.getElementById('themeToggleBtn');
+            const sunIcon = document.getElementById('sunIcon');
+            const moonIcon = document.getElementById('moonIcon');
+
+            const syncIcons = () => {
+                const isDark = document.documentElement.classList.contains('dark');
+                sunIcon.classList.toggle('hidden', !isDark);
+                moonIcon.classList.toggle('hidden', isDark);
+            };
+
+            btn.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                syncIcons();
+            });
+
+            syncIcons();
+        }
+
+        /**
+         * Inisialisasi seluruh event listener saat halaman siap
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            initThemeToggle();
+
+            // Tab buttons
+            document.querySelectorAll('.tab-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    switchToTab(btn.getAttribute('data-tab'));
+                });
+            });
+
+            // Inline "goto tab" buttons
+            document.querySelectorAll('[data-goto-tab]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    switchToTab(btn.getAttribute('data-goto-tab'));
+                });
+            });
+
+            // Prev / Next buttons
+            document.getElementById('prevTabBtn').addEventListener('click', () => {
+                if (currentTabIndex > 0) switchToTab(TAB_ORDER[currentTabIndex - 1]);
+            });
+            document.getElementById('nextTabBtn').addEventListener('click', () => {
+                if (currentTabIndex < TAB_ORDER.length - 1) switchToTab(TAB_ORDER[currentTabIndex + 1]);
+            });
+
+            // Lazy Loading simulator controls
+            document.getElementById('lazyRecordSlider').addEventListener('input', () => updateLazySimulation(false));
+            document.getElementById('runLazySimBtn').addEventListener('click', () => updateLazySimulation(true));
+
+            // Reset simulation
+            document.getElementById('resetAllSimBtn').addEventListener('click', () => {
+                document.getElementById('lazyRecordSlider').value = 100;
+                updateLazySimulation(false);
+                selectSchemaTable('lateness');
+                selectModelFile('Lateness');
+                inspectFlowNode('lateness');
+                switchToTab('tab-1');
+                showToast('Seluruh simulasi & alur tab telah direset.');
+            });
+
+            // Initial default states
+            selectSchemaTable('lateness');
+            selectModelFile('Lateness');
+            selectComparisonFocus('eager');
+            updateLazySimulation(false);
+            switchToTab('tab-1');
+        });
+    </script>
+</body>
+</html>
