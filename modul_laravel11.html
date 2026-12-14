@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modul Praktik Laravel 11 — Eloquent ORM CRUD Keterlambatan Siswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              800: '#102a43',
+              900: '#0b192c',
+              950: '#060e1a',
+            },
+            cyanbrand: {
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#0891b2',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Styling tambahan untuk tata letak cetak/A4 dan scrollbar tab */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header Identitas Sekolah & Modul (TPACK + Deep Learning) -->
+  <header class="no-print sticky top-0 z-30 bg-navy-900 text-white border-b border-cyan-500/30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-navy-950 text-sm shadow">
+          PPLG
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+            SMK Bhakti Persada Patebon Kendal • Pemrograman Web (Kelas XII)
+          </div>
+          <h1 class="text-sm sm:text-base font-bold leading-snug">
+            Membangun Aplikasi Pencatatan Keterlambatan Siswa Menggunakan Laravel 11 Eloquent ORM
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span class="hidden lg:inline-block px-2.5 py-1 rounded-lg bg-navy-800 text-cyan-200 border border-cyan-500/20">
+          Pengajar: Slamet Joyo, M.S.T., Gr.
+        </span>
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-100 border border-slate-700 font-medium transition cursor-pointer"
+        >
+          Mode Gelap/Terang
+        </button>
+      </div>
+    </div>
+
+    <!-- Bilah Navigasi Tab Materi -->
+    <nav aria-label="Navigasi Materi per Tab" class="bg-navy-950/90 border-t border-slate-800">
+      <div id="tab-nav-list" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </nav>
+  </header>
+
+  <!-- Area Utama Konten Tab -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Banner Alur Deep Learning -->
+    <div class="no-print mb-5 rounded-xl bg-gradient-to-r from-navy-900 via-navy-800 to-cyan-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-cyan-400/20 text-cyan-300 font-bold">TPACK &amp; Deep Learning</span>
+        <span>Alur Belajar: <strong>Pahami</strong> → <strong>Amati</strong> → <strong>Praktikkan</strong> → <strong>Uji</strong> → <strong>Kembangkan</strong></span>
+      </div>
+      <div id="tab-progress-label" class="font-semibold text-cyan-200"></div>
+    </div>
+
+    <!-- Wadah Konten Dinamis Tab -->
+    <section id="tab-content" class="space-y-6"></section>
+
+    <!-- Navigasi Bawah: Sebelumnya & Berikutnya -->
+    <div class="no-print mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+      <button
+        type="button"
+        id="prev-tab-btn"
+        onclick="navigateTab(-1)"
+        class="px-4 py-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        ← Materi Sebelumnya
+      </button>
+      <button
+        type="button"
+        id="next-tab-btn"
+        onclick="navigateTab(1)"
+        class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold shadow disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        Materi Berikutnya →
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer Konsisten -->
+  <footer class="no-print bg-navy-900 text-slate-300 border-t border-slate-800 py-4 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+      <span>SMK Bhakti Persada Patebon Kendal • Program Keahlian PPLG • Laravel 11 &amp; Eloquent ORM</span>
+      <span>Disusun oleh Slamet Joyo, M.S.T., Gr.</span>
+    </div>
+  </footer>
+
+  <!-- Notifikasi Toast Salin Kode -->
+  <div
+    id="copy-toast"
+    class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-navy-900 text-cyan-300 border border-cyan-500/40 shadow-lg text-xs font-semibold"
+  >
+    Kode berhasil disalin ke clipboard!
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA TAB MATERI MODUL PRAKTIKUM LARAVEL 11
+    // =========================================================================
+    const TABS = [
+      { id: 'cover', short: '00. Sampul & Tujuan', title: 'Sampul Modul, Identitas & Tujuan Pembelajaran' },
+      { id: 'bab1', short: '01. Studi Kasus', title: 'BAB 1 — Pengenalan Studi Kasus & Gambaran Aplikasi' },
+      { id: 'bab2', short: '02. Database & ERD', title: 'BAB 2 — Memahami Database, Relasi & ERD' },
+      { id: 'bab3', short: '03. Model', title: 'BAB 3 — Membuat Model Eloquent (Laravel 11)' },
+      { id: 'bab4', short: '04. Relasi Eloquent', title: 'BAB 4 — Memahami belongsTo(), hasMany() & Eager Loading' },
+      { id: 'bab5', short: '05. Controller', title: 'BAB 5 — Membuat LatenessController (CRUD Lengkap)' },
+      { id: 'bab6', short: '06. Route', title: 'BAB 6 — Membuat Route::resource() & Middleware' },
+      { id: 'bab7', short: '07. View Blade', title: 'BAB 7 — Membuat View Blade & Filter Durasi Alpine.js' },
+      { id: 'bab8', short: '08. Tahun Ajaran', title: 'BAB 8 — Mengambil Tahun Ajaran Aktif dari Database' },
+      { id: 'bab9', short: '09. Pengujian', title: 'BAB 9 — Panduan Pengujian Aplikasi Secara Sistematis' },
+      { id: 'bab10', short: '10. Troubleshooting', title: 'BAB 10 — Troubleshooting Error Umum Laravel 11' },
+      { id: 'bab11', short: '11. Tantangan', title: 'BAB 11 — Tantangan Pengembangan & Evaluasi' },
+      { id: 'bab12', short: '12. Halaman Siswa', title: 'BAB 12 — Halaman Siswa: Riwayat Rentang Waktu & Export PDF / Excel' },
+      { id: 'kesimpulan', short: '13. Kesimpulan', title: 'Penutup, Refleksi TPACK & Kesimpulan' },
+    ];
+
+    let activeTab = 'cover';
+
+    // =========================================================================
+    // UTILITAS KEAMANAN TEKS & PENYALINAN KODE
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showCopyToast(message) {
+      const toast = document.getElementById('copy-toast');
+      if (!toast) return;
+      toast.textContent = message || 'Kode berhasil disalin!';
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyCodeBlock(btn) {
+      const wrapper = btn.closest('[data-code-box]');
+      const pre = wrapper ? wrapper.querySelector('pre code') : null;
+      if (!pre) return;
+      const text = pre.textContent || '';
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showCopyToast('Kode berhasil disalin ke clipboard!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showCopyToast('Kode berhasil disalin ke clipboard!');
+        } catch (e) {
+          showCopyToast('Salin manual menggunakan Ctrl+C / Cmd+C.');
+        }
+        document.body.removeChild(ta);
+      }
+    }
+
+    function codeBlock(label, lang, rawCode) {
+      const idSuffix = Math.random().toString(36).slice(2, 8);
+      return `
+        <div data-code-box="${idSuffix}" class="my-3 rounded-xl overflow-hidden border border-slate-700/80 bg-navy-950 text-slate-100 shadow-sm">
+          <div class="flex items-center justify-between px-3.5 py-2 bg-navy-900 border-b border-slate-800 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono uppercase text-[11px]">${escapeHtml(lang)}</span>
+              <span class="font-mono text-slate-300">${escapeHtml(label)}</span>
+            </div>
+            <button
+              type="button"
+              onclick="copyCodeBlock(this)"
+              class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+            >
+              Salin Kode
+            </button>
+          </div>
+          <pre class="p-4 overflow-x-auto text-xs leading-relaxed font-mono text-slate-100"><code>${escapeHtml(rawCode)}</code></pre>
+        </div>
+      `;
+    }
+
+    function practiceBlock(cfg) {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Tahapan Praktik Terbimbing</span>
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mt-0.5">${cfg.title}</h3>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-3 text-sm">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <div class="font-bold text-navy-900 dark:text-cyan-300 text-xs uppercase mb-1">Tujuan Praktik</div>
+              <p class="text-slate-700 dark:text-slate-300">${cfg.tujuan}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <div class="font-bold text-navy-900 dark:text-cyan-300 text-xs uppercase mb-1">Penjelasan Konsep</div>
+              <p class="text-slate-700 dark:text-slate-300">${cfg.konsep}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-mono">
+              Lokasi File: ${escapeHtml(cfg.lokasi)}
+            </span>
+            ${cfg.perintah ? `
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 font-mono">
+                Terminal: ${escapeHtml(cfg.perintah)}
+              </span>
+            ` : ''}
+          </div>
+
+          ${cfg.kode || ''}
+
+          <div class="grid md:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60">
+              <div class="font-bold text-cyan-900 dark:text-cyan-300 mb-1">Penjelasan Kode &amp; Hasil</div>
+              <p class="text-slate-700 dark:text-slate-300">${cfg.penjelasan} <strong>Hasil:</strong> ${cfg.hasil}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+              <div class="font-bold text-amber-900 dark:text-amber-300 mb-1">Kesalahan Umum</div>
+              <p class="text-slate-700 dark:text-slate-300">${cfg.kesalahan}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60">
+              <div class="font-bold text-indigo-900 dark:text-indigo-300 mb-1">Pertanyaan Pemahaman</div>
+              <p class="text-slate-700 dark:text-slate-300">${cfg.pertanyaan}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // KONTEN PER TAB (COVER, BAB 1 - BAB 12, KESIMPULAN)
+    // =========================================================================
+    function renderCover() {
+      const tujuanList = [
+        'Memahami konsep Model, View, Controller (MVC) pada Laravel 11.',
+        'Memahami konsep ORM (Object Relational Mapping) dan Eloquent ORM.',
+        'Membuat Model Laravel 11, menentukan nama tabel, dan relasi belongsTo() / hasMany().',
+        'Mengambil data menggunakan all(), find(), findOrFail(), where(), with(), orderBy(), get(), first(), dan value().',
+        'Menghitung durasi keterlambatan serta menerapkan filter cepat berbasis Alpine.js.',
+        'Membuat Controller CRUD, validasi data validate(), dan Route::resource() dengan middleware auth.',
+        'Membuat halaman Blade lengkap (index, create, edit, hapus) serta halaman riwayat siswa dengan filter rentang tanggal & export PDF/Excel.',
+        'Memfilter data berdasarkan wali kelas dan tahun ajaran aktif dari database.',
+      ];
+
+      return `
+        <div class="rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-cyan-900 text-white p-6 sm:p-10 shadow-lg border border-cyan-500/30">
+          <div class="inline-block px-3 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-4">
+            Modul Praktikum Interaktif • Laravel 11 &amp; PHP 8
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight mb-3">
+            Membangun Aplikasi Pencatatan Keterlambatan Siswa Menggunakan Laravel Eloquent ORM (CRUD)
+          </h2>
+          <p class="text-slate-200 text-sm sm:text-base max-w-3xl mb-6">
+            Dirancang untuk siswa kelas XII SMK Bhakti Persada Patebon Kendal (Program Keahlian PPLG) dengan pendekatan <strong>TPACK</strong> dan <strong>Deep Learning</strong> (<em>Pahami → Amati → Praktikkan → Uji → Kembangkan</em>).
+          </p>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur border border-white/10">
+              <div class="text-cyan-300 font-semibold">Satuan Pendidikan</div>
+              <div class="font-bold text-sm mt-0.5">SMK Bhakti Persada Patebon Kendal</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur border border-white/10">
+              <div class="text-cyan-300 font-semibold">Program Keahlian</div>
+              <div class="font-bold text-sm mt-0.5">Pengembangan Perangkat Lunak &amp; Gim (PPLG)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur border border-white/10">
+              <div class="text-cyan-300 font-semibold">Mata Pelajaran</div>
+              <div class="font-bold text-sm mt-0.5">Pemrograman Web (Laravel 11)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 backdrop-blur border border-white/10">
+              <div class="text-cyan-300 font-semibold">Guru Pengampu</div>
+              <div class="font-bold text-sm mt-0.5">Slamet Joyo, M.S.T., Gr.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mb-3">Tujuan Pembelajaran</h3>
+            <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+              ${tujuanList.map((item, idx) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-bold text-xs flex items-center justify-center mt-0.5">${idx + 1}</span>
+                  <span>${item}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Kondisi Lingkungan Proyek</h3>
+            <ul class="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <li><strong>Framework:</strong> Laravel 11</li>
+              <li><strong>Bahasa:</strong> PHP 8.2+</li>
+              <li><strong>Database:</strong> MySQL / MariaDB (phpMyAdmin)</li>
+              <li><strong>ORM &amp; View:</strong> Eloquent ORM &amp; Blade + Bootstrap 5 / Alpine.js</li>
+              <li><strong>Editor:</strong> Visual Studio Code</li>
+              <li><strong>Prasyarat:</strong> Proyek Laravel 11, koneksi DB, Auth, dan tabel yang tersedia sudah siap dipakai (tidak membuat migration pengganti tabel yang sudah ada).</li>
+            </ul>
+            <button
+              type="button"
+              onclick="renderTab('bab1')"
+              class="w-full py-2.5 px-4 rounded-xl bg-navy-900 dark:bg-cyan-600 hover:bg-navy-800 dark:hover:bg-cyan-500 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Mulai Belajar BAB 1 →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab1() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Pahami &amp; Amati</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 1 — Pengenalan Studi Kasus</h2>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-navy-900 dark:text-cyan-300 mb-1.5">Permasalahan &amp; Solusi</h3>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                Pencatatan keterlambatan siswa secara manual menyulitkan wali kelas merekap frekuensi, menghitung durasi keterlambatan, dan menyaring data berdasarkan tahun ajaran aktif. Aplikasi web ini membantu mencatat, memantau durasi terlambat, serta menyediakan riwayat bagi siswa.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-navy-900 dark:text-cyan-300 mb-1.5">Konsep MVC &amp; Eloquent ORM</h3>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                <strong>Model</strong> merepresentasikan tabel &amp; relasi database, <strong>View (Blade)</strong> menampilkan antarmuka, dan <strong>Controller</strong> mengatur alur CRUD. <strong>Eloquent ORM</strong> memetakan baris tabel menjadi objek PHP sehingga kita menulis query ekspresif tanpa SQL mentah.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-navy-900 dark:text-cyan-300 mb-1.5">Ilustrasi Wali Kelas &amp; Siswa</h3>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                Wali kelas login, memilih siswa bimbingannya pada tahun ajaran aktif, mengisi tanggal, jam, dan alasan terlambat, lalu melihat durasi keterlambatan dengan filter cepat (Semua, 5 menit, 10 menit, 11-30 menit). Siswa dapat melihat riwayat rentang tanggal dan mengunduh PDF/Excel.
+              </p>
+            </div>
+          </div>
+
+          <!-- Mockup Interaktif Filter Cepat Durasi Keterlambatan (Alpine.js style preview) -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-cyan-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">Preview Mockup Halaman Wali Kelas</span>
+                <h3 class="text-base font-bold text-navy-900 dark:text-white mt-1">Filter Cepat Durasi Keterlambatan (Tampil Semua / 5 Menit / 10 Menit / 11-30 Menit)</h3>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="bab1-durasi-buttons">
+                <button type="button" data-filter="all" onclick="setBab1DurasiFilter('all')" class="bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white cursor-pointer">Tampil Semua</button>
+                <button type="button" data-filter="5" onclick="setBab1DurasiFilter('5')" class="bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">5 Menit</button>
+                <button type="button" data-filter="10" onclick="setBab1DurasiFilter('10')" class="bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">10 Menit</button>
+                <button type="button" data-filter="11-30" onclick="setBab1DurasiFilter('11-30')" class="bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">11-30 Menit</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    <th class="p-2.5">Siswa</th>
+                    <th class="p-2.5">Kelas</th>
+                    <th class="p-2.5">Tanggal</th>
+                    <th class="p-2.5">Jam Datang</th>
+                    <th class="p-2.5">Durasi Terlambat</th>
+                    <th class="p-2.5">Alasan</th>
+                  </tr>
+                </thead>
+                <tbody id="bab1-durasi-tbody" class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab2() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Struktur Database &amp; Relasi</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 2 — Memahami Database, Relasi &amp; ERD</h2>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-2">1. Tabel <code>lateness</code></h3>
+              <p class="text-slate-600 dark:text-slate-300 mb-2">Menyimpan catatan keterlambatan siswa.</p>
+              <ul class="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                <li>• id (bigint unsigned, PK, auto increment)</li>
+                <li>• siswa_id (bigint unsigned -&gt; users.id)</li>
+                <li>• konselor_id (varchar(10) -&gt; guru.kode_guru)</li>
+                <li>• date (date), time (time), reason (varchar(255), nullable)</li>
+                <li>• created_at, updated_at (timestamp)</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-2">2. Tabel <code>users</code></h3>
+              <p class="text-slate-600 dark:text-slate-300 mb-2">Data siswa dan pengguna aplikasi.</p>
+              <ul class="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                <li>• id (bigint unsigned, PK), nis, name, email, username</li>
+                <li>• kelas, kelas_id, role, status_siswa</li>
+                <li>• kode_walikelas (varchar(255) -&gt; guru.id)</li>
+                <li>• tahun_ajaran (varchar(10))</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-2">3. Tabel <code>guru</code></h3>
+              <ul class="space-y-1 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                <li>• id (bigint, PK) — dihubungkan dari users.kode_walikelas</li>
+                <li>• kode_guru (varchar) — dihubungkan ke lateness.konselor_id</li>
+                <li>• nama_guru (varchar)</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-2">4. Tabel <code>tahun_ajarans</code></h3>
+              <p class="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
+                Digunakan untuk mengambil tahun ajaran aktif secara dinamis (contoh kolom: <code>status</code> = <code>'Aktif'</code> dan <code>tahun_ajaran</code>). Sesuaikan nama kolom dengan struktur tabel yang sebenarnya di database Anda.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-navy-950 text-cyan-100 font-mono text-xs overflow-x-auto border border-cyan-500/30">
+            <div class="text-cyan-400 font-bold mb-2">Diagram ERD &amp; Alur Identifikasi Guru Login</div>
+            <pre class="leading-relaxed">users (id, nis, name, kelas, kode_walikelas, tahun_ajaran)
+  ├── [1:N] users.id  ──────────────► lateness.siswa_id
+  └── [N:1] users.kode_walikelas ──► guru.id  (guru.kode_guru ◄── lateness.konselor_id)
+
+Alur Login Guru:
+Login (auth()-&gt;user()) ─► baca kode_walikelas ─► cari guru.id ─► ambil guru.kode_guru ─► simpan ke lateness.konselor_id
+Catatan Penting: guru.id dan guru.kode_guru adalah dua kolom yang berbeda; jangan disamakan!</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab3() {
+      const latenessModel = `<?php
+
+namespace App\\Models;
+
+use Carbon\\Carbon;
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Lateness extends Model
+{
+    use HasFactory;
+
+    protected $table = 'lateness';
+
+    protected $fillable = [
+        'siswa_id',
+        'konselor_id',
+        'date',
+        'time',
+        'reason',
+    ];
+
+    public function siswa()
+    {
+        return $this->belongsTo(User::class, 'siswa_id', 'id');
+    }
+
+    public function konselor()
+    {
+        return $this->belongsTo(Guru::class, 'konselor_id', 'kode_guru');
+    }
+
+    // Accessor durasi keterlambatan (menit) dihitung dari jam masuk sekolah (mis. 07:00:00)
+    public function getDurasiMenitAttribute(): int
+    {
+        if (!$this->time) {
+            return 0;
+        }
+        $jamMasuk = Carbon::createFromTimeString('07:00:00');
+        $jamDatang = Carbon::createFromTimeString($this->time);
+        if ($jamDatang->lessThanOrEqualTo($jamMasuk)) {
+            return 0;
+        }
+        return $jamMasuk->diffInMinutes($jamDatang);
+    }
+}`;
+
+      const guruModel = `<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Guru extends Model
+{
+    use HasFactory;
+
+    protected $table = 'guru';
+
+    protected $fillable = [
+        'kode_guru',
+        'nama_guru',
+    ];
+
+    public function siswaBinaan()
+    {
+        return $this->hasMany(User::class, 'kode_walikelas', 'id');
+    }
+
+    public function catatanKeterlambatan()
+    {
+        return $this->hasMany(Lateness::class, 'konselor_id', 'kode_guru');
+    }
+}`;
+
+      const userRelasi = `// Tambahkan method relasi berikut di dalam class User (app/Models/User.php)
+public function waliKelas()
+{
+    return $this->belongsTo(Guru::class, 'kode_walikelas', 'id');
+}
+
+public function keterlambatan()
+{
+    return $this->hasMany(Lateness::class, 'siswa_id', 'id');
+}`;
+
+      const tahunAjaranModel = `<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class TahunAjaran extends Model
+{
+    use HasFactory;
+
+    protected $table = 'tahun_ajarans';
+
+    // Sesuaikan $fillable dengan kolom sebenarnya pada tabel tahun_ajarans
+    protected $fillable = [
+        'tahun_ajaran',
+        'status',
+    ];
+}`;
+
+      return practiceBlock({
+        title: 'BAB 3 — Membuat Model Eloquent pada Laravel 11',
+        tujuan: 'Membuat Model Lateness, Guru, dan TahunAjaran menggunakan Artisan serta melengkapi relasi pada Model User.',
+        konsep: 'Di Laravel 11, file Model berada di <code>app/Models/</code>. Karena nama tabel <code>lateness</code> dan <code>guru</code> tidak jamak standar, kita menentukan properti <code>$table</code> secara eksplisit dan mendaftarkan kolom yang boleh diisi massal pada <code>$fillable</code>.',
+        lokasi: 'app/Models/Lateness.php, app/Models/Guru.php, app/Models/User.php, app/Models/TahunAjaran.php',
+        perintah: 'php artisan make:model Lateness && php artisan make:model Guru && php artisan make:model TahunAjaran',
+        kode:
+          codeBlock('app/Models/Lateness.php', 'php', latenessModel) +
+          codeBlock('app/Models/Guru.php', 'php', guruModel) +
+          codeBlock('Relasi di app/Models/User.php', 'php', userRelasi) +
+          codeBlock('app/Models/TahunAjaran.php', 'php', tahunAjaranModel),
+        penjelasan: 'Model menghubungkan PHP dengan tabel database sekaligus menyediakan accessor <code>durasi_menit</code> dan relasi antar-entitas.',
+        hasil: 'Seluruh Model siap dipakai oleh Controller dan View Blade.',
+        kesalahan: 'Lupa mengisi $fillable sehingga Lateness::create() memicu MassAssignmentException.',
+        pertanyaan: 'Mengapa pada relasi konselor() di Lateness digunakan parameter kunci (konselor_id, kode_guru)?',
+      });
+    }
+
+    function renderBab4() {
+      const contohRelasi = `// 1. Mengambil nama siswa dari catatan keterlambatan (belongsTo)
+$namaSiswa = $lateness->siswa->name;
+
+// 2. Mengambil nama guru pencatat berdasarkan kode_guru (belongsTo dengan ownerKey 'kode_guru')
+$namaKonselor = $lateness->konselor->nama_guru;
+
+// 3. Mengambil nama wali kelas dari data siswa/user (belongsTo dengan ownerKey 'id')
+$namaWaliKelas = $user->waliKelas->nama_guru;
+
+// 4. Mengambil seluruh riwayat keterlambatan milik seorang siswa (hasMany)
+$riwayatSiswa = $user->keterlambatan;
+
+// 5. Eager Loading (mencegah N+1 query problem)
+$dataDenganRelasi = Lateness::with(['siswa', 'konselor'])->get();`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 4 — Memahami belongsTo(), hasMany() &amp; Eager Loading</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            <strong>Foreign key</strong> adalah kolom pada tabel anak yang menyimpan referensi (misal <code>siswa_id</code> atau <code>kode_walikelas</code>), sedangkan <strong>owner key</strong> adalah kolom rujukan pada tabel induk (bisa <code>id</code> atau <code>kode_guru</code>). Menggunakan <code>with(['siswa', 'konselor'])</code> memuat relasi sekaligus dalam sedikit query (<strong>Eager Loading</strong>) dibandingkan memanggil relasi di dalam perulangan tanpa <code>with()</code> (N+1 query).
+          </p>
+          ${codeBlock('Contoh Pemanggilan Relasi & Eager Loading', 'php', contohRelasi)}
+        </div>
+      `;
+    }
+
+    function renderBab5() {
+      const controllerCode = `<?php
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\Guru;
+use App\\Models\\Lateness;
+use App\\Models\\TahunAjaran;
+use App\\Models\\User;
+use Illuminate\\Http\\Request;
+
+class LatenessController extends Controller
+{
+    private function getGuruLogin(): ?Guru
+    {
+        $user = auth()->user();
+        if (!$user || !$user->kode_walikelas) {
+            return null;
+        }
+        return Guru::where('id', $user->kode_walikelas)->first();
+    }
+
+    private function getTahunAjaranAktif(): ?string
+    {
+        return TahunAjaran::where('status', 'Aktif')->value('tahun_ajaran');
+    }
+
+    public function index()
+    {
+        $guru = $this->getGuruLogin();
+        $tahunAjaranAktif = $this->getTahunAjaranAktif();
+
+        $data = Lateness::with(['siswa', 'konselor'])
+            ->when($guru, function ($q) use ($guru) {
+                $q->where('konselor_id', $guru->kode_guru);
+            })
+            ->whereHas('siswa', function ($q) use ($guru, $tahunAjaranAktif) {
+                if ($guru) {
+                    $q->where('kode_walikelas', $guru->id);
+                }
+                if ($tahunAjaranAktif) {
+                    $q->where('tahun_ajaran', $tahunAjaranAktif);
+                }
+            })
+            ->orderBy('date', 'desc')
+            ->orderBy('time', 'desc')
+            ->get();
+
+        return view('lateness.index', compact('data', 'guru', 'tahunAjaranAktif'));
+    }
+
+    public function create()
+    {
+        $guru = $this->getGuruLogin();
+        $tahunAjaranAktif = $this->getTahunAjaranAktif();
+
+        $siswaList = User::where('kode_walikelas', optional($guru)->id)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->where('tahun_ajaran', $tahunAjaranAktif);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('lateness.create', compact('siswaList', 'guru', 'tahunAjaranAktif'));
+    }
+
+    public function store(Request $request)
+    {
+        $guru = $this->getGuruLogin();
+        $tahunAjaranAktif = $this->getTahunAjaranAktif();
+
+        if (!$guru) {
+            return redirect()->route('lateness.index')->with('error', 'Data guru wali kelas tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'siswa_id' => 'required|exists:users,id',
+            'date'     => 'required|date',
+            'time'     => 'required',
+            'reason'   => 'nullable|string|max:255',
+        ]);
+
+        $siswaValid = User::where('id', $validated['siswa_id'])
+            ->where('kode_walikelas', $guru->id)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->where('tahun_ajaran', $tahunAjaranAktif);
+            })
+            ->first();
+
+        if (!$siswaValid) {
+            return back()->withInput()->withErrors(['siswa_id' => 'Siswa bukan binaan wali kelas aktif pada tahun ajaran ini.']);
+        }
+
+        Lateness::create([
+            'siswa_id'    => $siswaValid->id,
+            'konselor_id' => $guru->kode_guru,
+            'date'        => $validated['date'],
+            'time'        => $validated['time'],
+            'reason'      => $validated['reason'] ?? null,
+        ]);
+
+        return redirect()->route('lateness.index')->with('success', 'Data keterlambatan berhasil disimpan.');
+    }
+
+    public function edit($id)
+    {
+        $guru = $this->getGuruLogin();
+        $tahunAjaranAktif = $this->getTahunAjaranAktif();
+
+        $lateness = Lateness::where('konselor_id', optional($guru)->kode_guru)->findOrFail($id);
+
+        $siswaList = User::where('kode_walikelas', optional($guru)->id)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->where('tahun_ajaran', $tahunAjaranAktif);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('lateness.edit', compact('lateness', 'siswaList', 'guru', 'tahunAjaranAktif'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $guru = $this->getGuruLogin();
+        $tahunAjaranAktif = $this->getTahunAjaranAktif();
+
+        $lateness = Lateness::where('konselor_id', optional($guru)->kode_guru)->findOrFail($id);
+
+        $validated = $request->validate([
+            'siswa_id' => 'required|exists:users,id',
+            'date'     => 'required|date',
+            'time'     => 'required',
+            'reason'   => 'nullable|string|max:255',
+        ]);
+
+        $siswaValid = User::where('id', $validated['siswa_id'])
+            ->where('kode_walikelas', optional($guru)->id)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->where('tahun_ajaran', $tahunAjaranAktif);
+            })
+            ->first();
+
+        if (!$siswaValid) {
+            return back()->withInput()->withErrors(['siswa_id' => 'Siswa tidak sesuai dengan wali kelas yang sedang login.']);
+        }
+
+        $lateness->update([
+            'siswa_id' => $siswaValid->id,
+            'date'     => $validated['date'],
+            'time'     => $validated['time'],
+            'reason'   => $validated['reason'] ?? null,
+        ]);
+
+        return redirect()->route('lateness.index')->with('success', 'Data keterlambatan berhasil diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        $guru = $this->getGuruLogin();
+        $lateness = Lateness::where('konselor_id', optional($guru)->kode_guru)->findOrFail($id);
+        $lateness->delete();
+
+        return redirect()->route('lateness.index')->with('success', 'Data keterlambatan berhasil dihapus.');
+    }
+}`;
+
+      return practiceBlock({
+        title: 'BAB 5 — Membuat LatenessController (index, create, store, edit, update, destroy)',
+        tujuan: 'Mengimplementasikan seluruh aksi CRUD dengan pembatasan akses per wali kelas dan filter tahun ajaran aktif.',
+        konsep: 'Setiap operasi membaca, mengubah, dan menghapus memverifikasi identitas guru login melalui <code>users.kode_walikelas -&gt; guru.id -&gt; guru.kode_guru</code> serta memvalidasi input menggunakan <code>$request-&gt;validate()</code>.',
+        lokasi: 'app/Http/Controllers/LatenessController.php',
+        perintah: 'php artisan make:controller LatenessController',
+        kode: codeBlock('app/Http/Controllers/LatenessController.php', 'php', controllerCode),
+        penjelasan: 'Method <code>index()</code>, <code>create()</code>, <code>store()</code>, <code>edit()</code>, <code>update()</code>, dan <code>destroy()</code> bekerja terpadu menjaga integritas data.',
+        hasil: 'Wali kelas dapat mengelola data keterlambatan siswa binaannya pada tahun ajaran aktif.',
+        kesalahan: 'Menyimpan guru.id ke konselor_id padahal konselor_id berelasi dengan guru.kode_guru.',
+        pertanyaan: 'Mengapa pada edit(), update(), dan destroy() kita memakai where("konselor_id", ...)->findOrFail($id)?',
+      });
+    }
+
+    function renderBab6() {
+      const waliKelasMiddlewareCode = `<?php
+
+namespace App\\Http\\Middleware;
+
+use App\\Models\\Guru;
+use Closure;
+use Illuminate\\Http\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
+
+class WaliKelasMiddleware
+{
+    /**
+     * Memastikan pengguna sudah login (auth) dan teridentifikasi sebagai Wali Kelas
+     * pada tabel 'guru' (melalui relasi users.kode_walikelas -> guru.id atau role wali kelas).
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (!auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        $user = auth()->user();
+
+        // Identifikasi wali kelas: cocokkan users.kode_walikelas dengan guru.id
+        // serta cek peran bila kolom 'role' digunakan pada tabel users.
+        $guru = Guru::where('id', $user->kode_walikelas)->first();
+        $role = strtolower((string) ($user->role ?? ''));
+        $isWaliKelasRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
+
+        if (!$guru && !$isWaliKelasRole) {
+            abort(403, 'Akses ditolak: akun ini bukan Wali Kelas / Guru pada tabel guru.');
+        }
+
+        return $next($request);
+    }
+}`;
+
+      const siswaLoginMiddlewareCode = `<?php
+
+namespace App\\Http\\Middleware;
+
+use App\\Models\\Guru;
+use Closure;
+use Illuminate\\Http\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
+
+class SiswaLoginMiddleware
+{
+    /**
+     * Memastikan pengguna sudah login (auth) sebagai Siswa (data pengguna berada di tabel 'users').
+     * Menolak akses jika akun login merupakan akun guru/wali kelas/admin.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (!auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        $user = auth()->user();
+        $role = strtolower((string) ($user->role ?? ''));
+        $isGuruRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
+        $isTerdaftarGuru = Guru::where('id', $user->kode_walikelas)->exists() && $isGuruRole;
+
+        // Jika role eksplisit 'siswa' atau memiliki NIS/status_siswa dan bukan akun guru/wali kelas
+        if ($isGuruRole || $isTerdaftarGuru) {
+            abort(403, 'Akses ditolak: halaman ini khusus untuk login Siswa.');
+        }
+
+        return $next($request);
+    }
+}`;
+
+      const bootstrapMiddlewareCode = `<?php
+// bootstrap/app.php (Laravel 11)
+
+use App\\Http\\Middleware\\SiswaLoginMiddleware;
+use App\\Http\\Middleware\\WaliKelasMiddleware;
+use Illuminate\\Foundation\\Application;
+use Illuminate\\Foundation\\Configuration\\Exceptions;
+use Illuminate\\Foundation\\Configuration\\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        // Daftarkan alias middleware auth + wali kelas & auth + siswa
+        $middleware->alias([
+            'walikelas' => WaliKelasMiddleware::class,
+            'siswa'     => SiswaLoginMiddleware::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        //
+    })->create();`;
+
+      const routeCode = `<?php
+// routes/web.php
+
+use App\\Http\\Controllers\\LatenessController;
+use App\\Http\\Controllers\\SiswaLatenessController;
+use Illuminate\\Support\\Facades\\Route;
+
+// 1. Route khusus login Wali Kelas (middleware auth + walikelas)
+Route::middleware(['auth', 'walikelas'])->group(function () {
+    Route::resource('lateness', LatenessController::class)
+        ->except(['show']);
+});
+
+// 2. Route khusus login Siswa (middleware auth + siswa)
+Route::middleware(['auth', 'siswa'])
+    ->prefix('siswa')
+    ->name('siswa.')
+    ->group(function () {
+        Route::get('/riwayat-keterlambatan', [SiswaLatenessController::class, 'index'])
+            ->name('lateness.index');
+        Route::get('/riwayat-keterlambatan/export/pdf', [SiswaLatenessController::class, 'exportPdf'])
+            ->name('lateness.export.pdf');
+        Route::get('/riwayat-keterlambatan/export/excel', [SiswaLatenessController::class, 'exportExcel'])
+            ->name('lateness.export.excel');
+    });`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Routing &amp; Middleware Autentikasi</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — Middleware Auth (Wali Kelas &amp; Siswa) dan Route di web.php</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Middleware <code>auth</code> memastikan pengguna sudah login terlebih dahulu, lalu middleware khusus (<code>walikelas</code> dan <code>siswa</code>) memisahkan hak akses antara akun <strong>Wali Kelas</strong> (terhubung ke tabel <code>guru</code>) dan akun <strong>Siswa</strong> (pada tabel <code>users</code>). Di <strong>Laravel 11</strong>, alias middleware didaftarkan pada <code>bootstrap/app.php</code> dan diterapkan langsung pada route di <code>routes/web.php</code>.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+            <div class="font-bold text-amber-900 dark:text-amber-300">Catatan Penerapan pada Studi Kasus Ini:</div>
+            <p>• Data guru berada pada tabel <code>guru</code> (<code>id</code>, <code>kode_guru</code>, <code>nama_guru</code>), sedangkan data siswa berada pada tabel <code>users</code> (<code>id</code>, <code>nis</code>, <code>name</code>, <code>kelas</code>, <code>kode_walikelas</code>, <code>role</code>, <code>status_siswa</code>, <code>tahun_ajaran</code>).</p>
+            <p>• Sesuaikan nilai pada kolom <code>role</code> / <code>status_siswa</code> di middleware dengan nilai yang benar-benar dipakai di aplikasi login Anda.</p>
+          </div>
+
+          ${codeBlock('Perintah Artisan Membuat Middleware', 'bash', 'php artisan make:middleware WaliKelasMiddleware\nphp artisan make:middleware SiswaLoginMiddleware')}
+          ${codeBlock('app/Http/Middleware/WaliKelasMiddleware.php', 'php', waliKelasMiddlewareCode)}
+          ${codeBlock('app/Http/Middleware/SiswaLoginMiddleware.php', 'php', siswaLoginMiddlewareCode)}
+          ${codeBlock('bootstrap/app.php (Registrasi Alias Middleware Laravel 11)', 'php', bootstrapMiddlewareCode)}
+          ${codeBlock('routes/web.php (Penulisan Middleware pada Route Wali Kelas & Siswa)', 'php', routeCode)}
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-100">
+                <tr>
+                  <th class="p-2.5">Middleware di web.php</th>
+                  <th class="p-2.5">HTTP Method</th>
+                  <th class="p-2.5">URL</th>
+                  <th class="p-2.5">Function Controller</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness</td><td class="p-2.5">LatenessController@index</td></tr>
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness/create</td><td class="p-2.5">LatenessController@create</td></tr>
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">POST</td><td class="p-2.5">/lateness</td><td class="p-2.5">LatenessController@store</td></tr>
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness/{id}/edit</td><td class="p-2.5">LatenessController@edit</td></tr>
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">PUT/PATCH</td><td class="p-2.5">/lateness/{id}</td><td class="p-2.5">LatenessController@update</td></tr>
+                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">DELETE</td><td class="p-2.5">/lateness/{id}</td><td class="p-2.5">LatenessController@destroy</td></tr>
+                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan</td><td class="p-2.5">SiswaLatenessController@index</td></tr>
+                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan/export/pdf</td><td class="p-2.5">SiswaLatenessController@exportPdf</td></tr>
+                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan/export/excel</td><td class="p-2.5">SiswaLatenessController@exportExcel</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab7() {
+      const indexBlade = `{{-- resources/views/lateness/index.blade.php --}}
+@extends('layouts.app')
+
+@section('content')
+<div class="container py-4" x-data="{ durasiFilter: 'all' }">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="mb-0">Data Keterlambatan Siswa</h4>
+            <small class="text-muted">Wali Kelas: {{ optional($guru)->nama_guru ?? '-' }} • TA Aktif: {{ $tahunAjaranAktif ?? '-' }}</small>
+        </div>
+        <a href="{{ route('lateness.create') }}" class="btn btn-primary btn-sm">+ Tambah Keterlambatan</a>
+    </div>
+
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    {{-- Filter Cepat Durasi Keterlambatan menggunakan Alpine.js --}}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" @click="durasiFilter = 'all'" class="btn btn-sm btn-outline-primary">Tampil Semua</button>
+        <button type="button" @click="durasiFilter = '5'" class="btn btn-sm btn-outline-primary">5 Menit</button>
+        <button type="button" @click="durasiFilter = '10'" class="btn btn-sm btn-outline-primary">10 Menit</button>
+        <button type="button" @click="durasiFilter = '11-30'" class="btn btn-sm btn-outline-primary">11-30 Menit</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Siswa</th>
+                    <th>NIS</th>
+                    <th>Kelas</th>
+                    <th>Tanggal</th>
+                    <th>Jam Terlambat</th>
+                    <th>Durasi</th>
+                    <th>Alasan</th>
+                    <th>Guru Pencatat</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($data as $item)
+                    <tr x-show="durasiFilter === 'all' || (durasiFilter === '5' && {{ $item->durasi_menit }} === 5) || (durasiFilter === '10' && {{ $item->durasi_menit }} === 10) || (durasiFilter === '11-30' && {{ $item->durasi_menit }} >= 11 && {{ $item->durasi_menit }} <= 30)">
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ optional($item->siswa)->name ?? '-' }}</td>
+                        <td>{{ optional($item->siswa)->nis ?? '-' }}</td>
+                        <td>{{ optional($item->siswa)->kelas ?? '-' }}</td>
+                        <td>{{ $item->date }}</td>
+                        <td>{{ $item->time }}</td>
+                        <td>{{ $item->durasi_menit }} menit</td>
+                        <td>{{ $item->reason ?? '-' }}</td>
+                        <td>{{ optional($item->konselor)->nama_guru ?? $item->konselor_id }}</td>
+                        <td class="d-flex gap-1">
+                            <a href="{{ route('lateness.edit', $item->id) }}" class="btn btn-warning btn-sm">Edit</a>
+                            <form action="{{ route('lateness.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ini?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="10" class="text-center">Belum ada data keterlambatan.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection`;
+
+      const createBlade = `{{-- resources/views/lateness/create.blade.php --}}
+@extends('layouts.app')
+
+@section('content')
+<div class="container py-4">
+    <h4 class="mb-3">Tambah Catatan Keterlambatan</h4>
+
+    <form action="{{ route('lateness.store') }}" method="POST">
+        @csrf
+        <div class="mb-3">
+            <label for="siswa_id" class="form-label">Nama Siswa</label>
+            <select name="siswa_id" id="siswa_id" class="form-select @error('siswa_id') is-invalid @enderror" required>
+                <option value="">-- Pilih Siswa --</option>
+                @foreach ($siswaList as $siswa)
+                    <option value="{{ $siswa->id }}" {{ old('siswa_id') == $siswa->id ? 'selected' : '' }}>
+                        {{ $siswa->name }} ({{ $siswa->nis }} - {{ $siswa->kelas }})
+                    </option>
+                @endforeach
+            </select>
+            @error('siswa_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+
+        <div class="mb-3">
+            <label for="date" class="form-label">Tanggal</label>
+            <input type="date" name="date" id="date" class="form-control" value="{{ old('date', date('Y-m-d')) }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="time" class="form-label">Jam Keterlambatan</label>
+            <input type="time" name="time" id="time" class="form-control" value="{{ old('time') }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="reason" class="form-label">Alasan</label>
+            <textarea name="reason" id="reason" rows="3" class="form-control">{{ old('reason') }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Simpan</button>
+        <a href="{{ route('lateness.index') }}" class="btn btn-secondary">Kembali</a>
+    </form>
+</div>
+@endsection`;
+
+      const editBlade = `{{-- resources/views/lateness/edit.blade.php --}}
+@extends('layouts.app')
+
+@section('content')
+<div class="container py-4">
+    <h4 class="mb-3">Edit Catatan Keterlambatan</h4>
+
+    <form action="{{ route('lateness.update', $lateness->id) }}" method="POST">
+        @csrf
+        @method('PUT')
+
+        <div class="mb-3">
+            <label for="siswa_id" class="form-label">Nama Siswa</label>
+            <select name="siswa_id" id="siswa_id" class="form-select" required>
+                @foreach ($siswaList as $siswa)
+                    <option value="{{ $siswa->id }}" {{ old('siswa_id', $lateness->siswa_id) == $siswa->id ? 'selected' : '' }}>
+                        {{ $siswa->name }} ({{ $siswa->nis }} - {{ $siswa->kelas }})
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="date" class="form-label">Tanggal</label>
+            <input type="date" name="date" id="date" class="form-control" value="{{ old('date', $lateness->date) }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="time" class="form-label">Jam Keterlambatan</label>
+            <input type="time" name="time" id="time" class="form-control" value="{{ old('time', $lateness->time) }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="reason" class="form-label">Alasan</label>
+            <textarea name="reason" id="reason" rows="3" class="form-control">{{ old('reason', $lateness->reason) }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Update</button>
+        <a href="{{ route('lateness.index') }}" class="btn btn-secondary">Kembali</a>
+    </form>
+</div>
+@endsection`;
+
+      return practiceBlock({
+        title: 'BAB 7 — Membuat View Blade (index, create, edit & Hapus) + Filter Alpine.js',
+        tujuan: 'Menyusun tampilan Blade lengkap dengan @csrf, old(), @method("PUT"), @method("DELETE"), dan filter cepat durasi Alpine.js.',
+        konsep: 'HTML form hanya mendukung GET dan POST secara native, sehingga <code>@method("PUT")</code> dan <code>@method("DELETE")</code> dipakai sebagai <em>method spoofing</em> agar Laravel mengarahkannya ke <code>update()</code> dan <code>destroy()</code>.',
+        lokasi: 'resources/views/lateness/index.blade.php, create.blade.php, edit.blade.php',
+        kode:
+          codeBlock('resources/views/lateness/index.blade.php', 'blade', indexBlade) +
+          codeBlock('resources/views/lateness/create.blade.php', 'blade', createBlade) +
+          codeBlock('resources/views/lateness/edit.blade.php', 'blade', editBlade),
+        penjelasan: 'Menggunakan <code>old()</code> menjaga isian form tidak hilang saat validasi gagal.',
+        hasil: 'Seluruh alur tampil, tambah, edit, filter durasi cepat, dan hapus berjalan mulus.',
+        kesalahan: 'Lupa menyertakan @csrf sehingga permintaan POST/PUT/DELETE ditolak dengan status 419.',
+        pertanyaan: 'Mengapa form edit dan hapus tetap memakai method="POST" lalu menambahkan @method("PUT") / @method("DELETE")?',
+      });
+    }
+
+    function renderBab8() {
+      const taCode = `use App\\Models\\TahunAjaran;
+
+$tahunAjaranAktif = TahunAjaran::where('status', 'Aktif')
+    ->value('tahun_ajaran');`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 8 — Mengambil Tahun Ajaran Aktif dari Database</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Mengambil tahun ajaran aktif dari tabel <code>tahun_ajarans</code> jauh lebih adaptif daripada menulis literal seperti <code>'2026/2027'</code> secara manual di Controller. Jika terjadi pergantian tahun ajaran, cukup ubah status di database tanpa mengubah kode program. Catatan: pastikan nama kolom <code>status</code> dan <code>tahun_ajaran</code> disesuaikan dengan struktur aktual tabel <code>tahun_ajarans</code> Anda.
+          </p>
+          ${codeBlock('Mengambil Tahun Ajaran Aktif via Eloquent', 'php', taCode)}
+        </div>
+      `;
+    }
+
+    function renderBab9() {
+      const skenario = [
+        ['1', 'Login Wali Kelas', 'Login memakai akun wali kelas yang memiliki kode_walikelas valid.', 'Berhasil masuk ke dashboard / halaman lateness.', 'Siap Diuji'],
+        ['2', 'Filter Tahun Ajaran & Siswa', 'Buka /lateness dan /lateness/create.', 'Hanya siswa binaan wali kelas pada tahun ajaran aktif yang muncul.', 'Siap Diuji'],
+        ['3', 'Tambah Keterlambatan', 'Isi form create lalu klik Simpan.', 'Data tersimpan di tabel lateness dengan konselor_id = guru.kode_guru.', 'Siap Diuji'],
+        ['4', 'Edit & Hapus Data', 'Ubah catatan lalu hapus salah satu data.', 'Perubahan dan penghapusan tersimpan di database.', 'Siap Diuji'],
+        ['5', 'Uji Batas Akses Guru Lain', 'Coba akses/edit/hapus ID milik konselor lain.', 'Ditolak (404 / tidak tampil) karena terfilter konselor_id.', 'Siap Diuji'],
+      ];
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 9 — Panduan Pengujian Aplikasi</h2>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-100">
+                <tr>
+                  <th class="p-2.5">No</th>
+                  <th class="p-2.5">Skenario</th>
+                  <th class="p-2.5">Langkah Pengujian</th>
+                  <th class="p-2.5">Hasil yang Diharapkan</th>
+                  <th class="p-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                ${skenario.map((row) => `
+                  <tr>
+                    <td class="p-2.5 font-bold">${row[0]}</td>
+                    <td class="p-2.5 font-semibold">${row[1]}</td>
+                    <td class="p-2.5">${row[2]}</td>
+                    <td class="p-2.5">${row[3]}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold">${row[4]}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab10() {
+      const masalah = [
+        ['Class Lateness not found', 'Namespace atau nama file Model belum sesuai.', 'Periksa file app/Models/Lateness.php dan import use App\\Models\\Lateness;.'],
+        ['MassAssignmentException', 'Kolom belum masuk $fillable di Model.', 'Tambahkan siswa_id, konselor_id, date, time, reason ke protected $fillable.'],
+        ['Attempt to read property on null', 'Relasi mengembalikan null saat data tidak ada.', 'Gunakan optional($item->siswa)->name atau nullsafe operator (?->).'],
+        ['Dropdown siswa kosong', 'kode_walikelas atau tahun_ajaran aktif tidak cocok.', 'Cek nilai users.kode_walikelas = guru.id dan status tahun ajaran Aktif di DB.'],
+        ['Method not allowed / 419', 'Metode form atau token @csrf / @method tidak sesuai.', 'Pastikan ada @csrf serta @method("PUT") atau @method("DELETE") sesuai rute.'],
+      ];
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 10 — Troubleshooting Error Umum Laravel 11</h2>
+          <div class="grid md:grid-cols-2 gap-3 text-xs">
+            ${masalah.map(([judul, sebab, solusi]) => `
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+                <div class="font-bold text-sm text-rose-600 dark:text-rose-400 mb-1">${judul}</div>
+                <p class="text-slate-600 dark:text-slate-300 mb-1"><strong>Penyebab:</strong> ${sebab}</p>
+                <p class="text-slate-700 dark:text-slate-200"><strong>Perbaikan:</strong> ${solusi}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab11() {
+      const tantangan = [
+        'Menambahkan pencarian siswa berdasarkan nama atau NIS.',
+        'Menambahkan filter rentang tanggal pada halaman wali kelas.',
+        'Menampilkan total frekuensi dan akumulasi durasi keterlambatan tiap siswa.',
+        'Menampilkan rekap keterlambatan per bulan dan per kelas.',
+        'Menambahkan pagination pada tabel data keterlambatan.',
+        'Menyusun laporan rekap keterlambatan berdasarkan tahun ajaran.',
+      ];
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 11 — Tantangan Pengembangan &amp; Evaluasi</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Setelah fitur CRUD inti dan halaman riwayat siswa berjalan, kembangkan kemampuan analisis data Anda melalui tantangan mandiri berikut:
+          </p>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            ${tantangan.map((t, idx) => `
+              <div class="p-3.5 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60 flex items-start gap-2.5">
+                <span class="font-extrabold text-cyan-700 dark:text-cyan-300">#${idx + 1}</span>
+                <span class="text-slate-700 dark:text-slate-200">${t}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab12() {
+      const siswaControllerCode = `<?php
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\Lateness;
+use App\\Models\\TahunAjaran;
+use Illuminate\\Http\\Request;
+
+class SiswaLatenessController extends Controller
+{
+    private function queryRiwayatSiswa(Request $request)
+    {
+        $siswa = auth()->user();
+
+        $request->validate([
+            'tanggal_awal'  => 'nullable|date',
+            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
+        ]);
+
+        $tahunAjaranAktif = TahunAjaran::where('status', 'Aktif')
+            ->value('tahun_ajaran');
+
+        $query = Lateness::with(['konselor', 'siswa'])
+            ->where('siswa_id', $siswa->id);
+
+        if ($request->filled('tanggal_awal') && $request->filled('tanggal_akhir')) {
+            $query->whereBetween('date', [$request->tanggal_awal, $request->tanggal_akhir]);
+        } elseif ($request->filled('tanggal_awal')) {
+            $query->whereDate('date', '>=', $request->tanggal_awal);
+        } elseif ($request->filled('tanggal_akhir')) {
+            $query->whereDate('date', '<=', $request->tanggal_akhir);
+        }
+
+        return [
+            'siswa'            => $siswa,
+            'tahunAjaranAktif' => $tahunAjaranAktif,
+            'riwayat'          => $query->orderBy('date', 'desc')->orderBy('time', 'desc')->get(),
+            'tanggalAwal'      => $request->tanggal_awal,
+            'tanggalAkhir'     => $request->tanggal_akhir,
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $payload = $this->queryRiwayatSiswa($request);
+        return view('siswa.lateness.index', $payload);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $payload = $this->queryRiwayatSiswa($request);
+        // Contoh DomPDF:
+        // $pdf = \\Barryvdh\\DomPDF\\Facade\\Pdf::loadView('siswa.lateness.pdf', $payload);
+        // return $pdf->download('riwayat-keterlambatan-' . $payload['siswa']->nis . '.pdf');
+        return view('siswa.lateness.pdf', $payload);
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $payload = $this->queryRiwayatSiswa($request);
+        $fileName = 'riwayat-keterlambatan-' . ($payload['siswa']->nis ?? $payload['siswa']->id) . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ];
+
+        $callback = function () use ($payload) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fputcsv($handle, ['No', 'Tanggal', 'Jam Terlambat', 'Durasi (Menit)', 'Alasan', 'Guru Pencatat']);
+
+            foreach ($payload['riwayat'] as $index => $item) {
+                fputcsv($handle, [
+                    $index + 1,
+                    $item->date,
+                    $item->time,
+                    $item->durasi_menit,
+                    $item->reason ?? '-',
+                    optional($item->konselor)->nama_guru ?? $item->konselor_id,
+                ]);
+            }
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+}`;
+
+      const siswaRouteCode = `<?php
+
+use App\\Http\\Controllers\\SiswaLatenessController;
+use Illuminate\\Support\\Facades\\Route;
+
+Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () {
+    Route::get('/riwayat-keterlambatan', [SiswaLatenessController::class, 'index'])
+        ->name('lateness.index');
+    Route::get('/riwayat-keterlambatan/export/pdf', [SiswaLatenessController::class, 'exportPdf'])
+        ->name('lateness.export.pdf');
+    Route::get('/riwayat-keterlambatan/export/excel', [SiswaLatenessController::class, 'exportExcel'])
+        ->name('lateness.export.excel');
+});`;
+
+      const siswaBladeCode = `{{-- resources/views/siswa/lateness/index.blade.php --}}
+@extends('layouts.app')
+
+@section('content')
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="mb-0">Riwayat Keterlambatan Saya</h4>
+            <small class="text-muted">
+                Siswa: {{ $siswa->name }} ({{ $siswa->nis }}) • Kelas: {{ $siswa->kelas }} • TA Aktif: {{ $tahunAjaranAktif ?? '-' }}
+            </small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ route('siswa.lateness.export.pdf', ['tanggal_awal' => $tanggalAwal, 'tanggal_akhir' => $tanggalAkhir]) }}" class="btn btn-danger btn-sm">Download PDF</a>
+            <a href="{{ route('siswa.lateness.export.excel', ['tanggal_awal' => $tanggalAwal, 'tanggal_akhir' => $tanggalAkhir]) }}" class="btn btn-success btn-sm">Download Excel</a>
+        </div>
+    </div>
+
+    <form action="{{ route('siswa.lateness.index') }}" method="GET" class="row g-3 mb-4 p-3 border rounded bg-light">
+        <div class="col-md-4">
+            <label for="tanggal_awal" class="form-label">Dari Tanggal</label>
+            <input type="date" name="tanggal_awal" id="tanggal_awal" class="form-control" value="{{ $tanggalAwal }}">
+        </div>
+        <div class="col-md-4">
+            <label for="tanggal_akhir" class="form-label">Sampai Tanggal</label>
+            <input type="date" name="tanggal_akhir" id="tanggal_akhir" class="form-control" value="{{ $tanggalAkhir }}">
+        </div>
+        <div class="col-md-4 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary">Terapkan Rentang</button>
+            <a href="{{ route('siswa.lateness.index') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Tanggal</th>
+                    <th>Jam Terlambat</th>
+                    <th>Durasi</th>
+                    <th>Alasan</th>
+                    <th>Guru Pencatat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($riwayat as $item)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ $item->date }}</td>
+                        <td>{{ $item->time }}</td>
+                        <td>{{ $item->durasi_menit }} menit</td>
+                        <td>{{ $item->reason ?? '-' }}</td>
+                        <td>{{ optional($item->konselor)->nama_guru ?? $item->konselor_id }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="text-center">Tidak ada riwayat keterlambatan pada rentang waktu yang dipilih.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Fitur Mandiri Siswa</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 12 — Halaman Siswa: Riwayat Rentang Waktu &amp; Export PDF / Excel</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Siswa dapat membuka riwayat keterlambatan miliknya sendiri berdasarkan rentang tanggal (<code>tanggal_awal</code> s.d. <code>tanggal_akhir</code>) serta mengunduh rekap laporan dalam format <strong>PDF</strong> atau <strong>Excel</strong>.
+            </p>
+          </div>
+
+          <!-- Tampilan Halaman Siswa (Preview Visual Lengkap) -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-navy-950 border border-cyan-500/30 p-4 sm:p-5 space-y-4" id="siswa-preview-box">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+                  Tampilan Halaman Siswa (Portal Riwayat Keterlambatan)
+                </span>
+                <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">
+                  Riwayat Keterlambatan Saya — Ahmad Fauzi (NIS: 202412001)
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  Kelas: <strong>XII RPL 1</strong> • Wali Kelas: <strong>Budi Santoso, S.Kom.</strong> • Tahun Ajaran Aktif: <strong>2026/2027</strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="downloadSiswaSample('pdf')"
+                  class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                >
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  onclick="downloadSiswaSample('excel')"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                >
+                  Download Excel (.csv)
+                </button>
+              </div>
+            </div>
+
+            <!-- Kartu Ringkasan Statistik Siswa -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-slate-500 dark:text-slate-400">Total Catatan (Rentang Aktif)</div>
+                <div id="siswa-stat-count" class="text-lg font-extrabold text-navy-900 dark:text-white mt-0.5">0 Kali</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-slate-500 dark:text-slate-400">Akumulasi Durasi Terlambat</div>
+                <div id="siswa-stat-minutes" class="text-lg font-extrabold text-cyan-700 dark:text-cyan-300 mt-0.5">0 Menit</div>
+              </div>
+              <div class="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+                <div class="text-slate-500 dark:text-slate-400">Hak Akses Data</div>
+                <div class="text-sm font-bold text-emerald-700 dark:text-emerald-300 mt-1">Milik Sendiri (siswa_id)</div>
+              </div>
+            </div>
+
+            <!-- Form Filter Rentang Tanggal -->
+            <div class="grid sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 text-xs">
+              <div>
+                <label for="siswa-tgl-awal" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Dari Tanggal</label>
+                <input
+                  type="date"
+                  id="siswa-tgl-awal"
+                  value="2026-08-01"
+                  onchange="renderSiswaSampleTable()"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+                >
+              </div>
+              <div>
+                <label for="siswa-tgl-akhir" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Sampai Tanggal</label>
+                <input
+                  type="date"
+                  id="siswa-tgl-akhir"
+                  value="2026-09-30"
+                  onchange="renderSiswaSampleTable()"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+                >
+              </div>
+              <div class="flex items-end">
+                <button
+                  type="button"
+                  onclick="renderSiswaSampleTable()"
+                  class="w-full px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold transition cursor-pointer"
+                >
+                  Terapkan Rentang
+                </button>
+              </div>
+              <div class="flex items-end">
+                <button
+                  type="button"
+                  onclick="resetSiswaSampleFilter()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 dark:hover:bg-navy-700 transition cursor-pointer"
+                >
+                  Reset Rentang
+                </button>
+              </div>
+            </div>
+
+            <!-- Tabel Riwayat Keterlambatan Siswa -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    <th class="p-2.5">No</th>
+                    <th class="p-2.5">Tanggal</th>
+                    <th class="p-2.5">Jam Terlambat</th>
+                    <th class="p-2.5">Durasi</th>
+                    <th class="p-2.5">Alasan</th>
+                    <th class="p-2.5">Guru Pencatat</th>
+                  </tr>
+                </thead>
+                <tbody id="siswa-sample-tbody" class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300"></tbody>
+              </table>
+            </div>
+            <p id="siswa-preview-status" class="text-[11px] text-cyan-700 dark:text-cyan-300 font-medium"></p>
+          </div>
+        </div>
+
+        ${practiceBlock({
+          title: '12.1 Controller, Route & View Blade Riwayat Siswa',
+          tujuan: 'Menyaring riwayat milik siswa login berdasarkan rentang tanggal serta menyediakan unduhan PDF dan Excel.',
+          konsep: 'Gunakan <code>where(\'siswa_id\', $siswa-&gt;id)</code> dan <code>whereBetween(\'date\', [$tanggalAwal, $tanggalAkhir])</code> pada query bersama.',
+          lokasi: 'app/Http/Controllers/SiswaLatenessController.php, routes/web.php & resources/views/siswa/lateness/index.blade.php',
+          perintah: 'php artisan make:controller SiswaLatenessController',
+          kode:
+            codeBlock('app/Http/Controllers/SiswaLatenessController.php', 'php', siswaControllerCode) +
+            codeBlock('routes/web.php', 'php', siswaRouteCode) +
+            codeBlock('resources/views/siswa/lateness/index.blade.php', 'blade', siswaBladeCode),
+          penjelasan: 'Parameter tanggal dikirim ulang pada link PDF dan Excel sehingga laporan yang diunduh sesuai dengan rentang yang sedang dilihat.',
+          hasil: 'Siswa dapat memfilter riwayat keterlambatannya dan mengunduh laporan PDF/Excel.',
+          kesalahan: 'Lupa membatasi siswa_id sehingga siswa lain dapat mengakses riwayat orang lain.',
+          pertanyaan: 'Mengapa validasi after_or_equal:tanggal_awal penting pada filter rentang tanggal?',
+        })}
+      `;
+    }
+
+    function renderKesimpulan() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">Penutup, Refleksi TPACK &amp; Kesimpulan</h2>
+          <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            Melalui modul praktikum Laravel 11 ini, siswa SMK kelas XII PPLG telah mempelajari penerapan <strong>Eloquent ORM</strong> dalam studi kasus nyata pencatatan keterlambatan siswa—mencakup pemodelan relasi antar-tabel, penghitungan durasi terlambat, filter cepat Alpine.js, pembatasan data berdasarkan wali kelas dan tahun ajaran aktif, hingga halaman riwayat mandiri siswa dengan ekspor PDF dan Excel.
+          </p>
+          <div class="p-4 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 text-xs text-slate-700 dark:text-slate-200">
+            <strong>Refleksi Pembelajaran:</strong> Pastikan setiap kode yang Anda tulis diuji langsung di lingkungan Laravel 11 Anda dan pahami alur datanya dari Route → Controller → Model → View Blade.
+          </div>
+        </div>
+      `;
+    }
+
+    const TAB_RENDERERS = {
+      cover: renderCover,
+      bab1: renderBab1,
+      bab2: renderBab2,
+      bab3: renderBab3,
+      bab4: renderBab4,
+      bab5: renderBab5,
+      bab6: renderBab6,
+      bab7: renderBab7,
+      bab8: renderBab8,
+      bab9: renderBab9,
+      bab10: renderBab10,
+      bab11: renderBab11,
+      bab12: renderBab12,
+      kesimpulan: renderKesimpulan,
+    };
+
+    // =========================================================================
+    // INTERAKSI PREVIEW TAB BAB 1 & BAB 12
+    // =========================================================================
+    const BAB1_DURASI_DATA = [
+      { siswa: 'Ahmad Fauzi', kelas: 'XII RPL 1', tanggal: '2026-08-05', jam: '07:05:00', durasi: 5, alasan: 'Ban bocor' },
+      { siswa: 'Nadia Putri', kelas: 'XII RPL 1', tanggal: '2026-08-07', jam: '07:10:00', durasi: 10, alasan: 'Hujan pagi' },
+      { siswa: 'Rizky Pratama', kelas: 'XII RPL 1', tanggal: '2026-08-12', jam: '07:20:00', durasi: 20, alasan: 'Angkutan penuh' },
+      { siswa: 'Siti Rahma', kelas: 'XII RPL 1', tanggal: '2026-08-15', durasi: 5, jam: '07:05:00', alasan: 'Antre sarapan' },
+    ];
+
+    let currentBab1Filter = 'all';
+
+    function setBab1DurasiFilter(filter) {
+      currentBab1Filter = filter;
+      document.querySelectorAll('.bab1-filter-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-filter') === filter;
+        btn.className = isActive
+          ? 'bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white cursor-pointer'
+          : 'bab1-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer';
+      });
+      renderBab1DurasiTable();
+    }
+
+    function renderBab1DurasiTable() {
+      const tbody = document.getElementById('bab1-durasi-tbody');
+      if (!tbody) return;
+
+      const filtered = BAB1_DURASI_DATA.filter((item) => {
+        if (currentBab1Filter === 'all') return true;
+        if (currentBab1Filter === '5') return item.durasi === 5;
+        if (currentBab1Filter === '10') return item.durasi === 10;
+        if (currentBab1Filter === '11-30') return item.durasi >= 11 && item.durasi <= 30;
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-500">Tidak ada data untuk filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r) => `
+        <tr>
+          <td class="p-2.5 font-semibold">${escapeHtml(r.siswa)}</td>
+          <td class="p-2.5">${escapeHtml(r.kelas)}</td>
+          <td class="p-2.5">${escapeHtml(r.tanggal)}</td>
+          <td class="p-2.5 font-mono">${escapeHtml(r.jam)}</td>
+          <td class="p-2.5 font-bold text-cyan-700 dark:text-cyan-300">${r.durasi} menit</td>
+          <td class="p-2.5">${escapeHtml(r.alasan)}</td>
+        </tr>
+      `).join('');
+    }
+
+    const SISWA_SAMPLE_RECORDS = [
+      { tanggal: '2026-08-05', jam: '07:05:00', durasi: 5, alasan: 'Ban sepeda bocor di jalan', guru: 'Budi Santoso, S.Kom.' },
+      { tanggal: '2026-08-19', jam: '07:10:00', durasi: 10, alasan: 'Hujan deras di pagi hari', guru: 'Budi Santoso, S.Kom.' },
+      { tanggal: '2026-09-03', jam: '07:18:00', durasi: 18, alasan: 'Angkutan umum terlambat', guru: 'Budi Santoso, S.Kom.' },
+      { tanggal: '2026-10-12', jam: '07:05:00', durasi: 5, alasan: 'Antre sarapan', guru: 'Budi Santoso, S.Kom.' },
+    ];
+
+    function getFilteredSiswaRecords() {
+      const awal = document.getElementById('siswa-tgl-awal')?.value || '';
+      const akhir = document.getElementById('siswa-tgl-akhir')?.value || '';
+      const rows = SISWA_SAMPLE_RECORDS.filter((r) => {
+        if (awal && r.tanggal < awal) return false;
+        if (akhir && r.tanggal > akhir) return false;
+        return true;
+      });
+      return { rows, awal, akhir };
+    }
+
+    function renderSiswaSampleTable() {
+      const tbody = document.getElementById('siswa-sample-tbody');
+      const statusEl = document.getElementById('siswa-preview-status');
+      const countEl = document.getElementById('siswa-stat-count');
+      const minutesEl = document.getElementById('siswa-stat-minutes');
+      if (!tbody) return;
+
+      const { rows, awal, akhir } = getFilteredSiswaRecords();
+      const totalMenit = rows.reduce((sum, r) => sum + Number(r.durasi || 0), 0);
+
+      if (countEl) countEl.textContent = `${rows.length} Kali`;
+      if (minutesEl) minutesEl.textContent = `${totalMenit} Menit`;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-500">Tidak ada data pada rentang tanggal yang dipilih.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map((r, idx) => `
+          <tr>
+            <td class="p-2.5">${idx + 1}</td>
+            <td class="p-2.5">${escapeHtml(r.tanggal)}</td>
+            <td class="p-2.5 font-mono">${escapeHtml(r.jam)}</td>
+            <td class="p-2.5 font-semibold">${r.durasi} menit</td>
+            <td class="p-2.5">${escapeHtml(r.alasan)}</td>
+            <td class="p-2.5">${escapeHtml(r.guru)}</td>
+          </tr>
+        `).join('');
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Menampilkan ${rows.length} catatan (${awal || 'Awal'} s.d. ${akhir || 'Akhir'}) • Total ${totalMenit} menit.`;
+      }
+    }
+
+    function resetSiswaSampleFilter() {
+      const awalEl = document.getElementById('siswa-tgl-awal');
+      const akhirEl = document.getElementById('siswa-tgl-akhir');
+      if (awalEl) awalEl.value = '';
+      if (akhirEl) akhirEl.value = '';
+      renderSiswaSampleTable();
+    }
+
+    function downloadSiswaSample(type) {
+      const { rows, awal, akhir } = getFilteredSiswaRecords();
+      const statusEl = document.getElementById('siswa-preview-status');
+
+      if (type === 'excel') {
+        const csvLines = [
+          ['No', 'Tanggal', 'Jam Terlambat', 'Durasi (Menit)', 'Alasan', 'Guru Pencatat'],
+          ...rows.map((r, i) => [i + 1, r.tanggal, r.jam, r.durasi, r.alasan, r.guru]),
+        ].map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `riwayat-keterlambatan-siswa-${awal || 'all'}-${akhir || 'all'}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (statusEl) statusEl.textContent = `Berhasil mengunduh contoh laporan Excel/CSV (${rows.length} baris).`;
+      } else {
+        const htmlReport = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan Keterlambatan Siswa</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h2>Laporan Riwayat Keterlambatan Siswa</h2><p>Nama: Ahmad Fauzi (XII RPL 1) | Rentang: ${escapeHtml(awal || 'Semua')} s.d. ${escapeHtml(akhir || 'Semua')}</p><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Alasan</th><th>Guru Pencatat</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.jam)}</td><td>${r.durasi} menit</td><td>${escapeHtml(r.alasan)}</td><td>${escapeHtml(r.guru)}</td></tr>`).join('')}</tbody></table></body></html>`;
+        const blob = new Blob([htmlReport], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `laporan-keterlambatan-siswa-${awal || 'all'}-${akhir || 'all'}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (statusEl) statusEl.textContent = `Berhasil mengunduh draf laporan cetak PDF (${rows.length} baris).`;
+      }
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB & TEMA
+    // =========================================================================
+    function renderTabNav() {
+      const navList = document.getElementById('tab-nav-list');
+      if (!navList) return;
+
+      navList.innerHTML = TABS.map((tab) => {
+        const isActive = tab.id === activeTab;
+        const activeCls = isActive
+          ? 'bg-cyan-500 text-navy-950 font-bold shadow-sm'
+          : 'bg-navy-800/80 text-slate-300 hover:bg-navy-800 hover:text-white font-medium';
+        return `
+          <button
+            type="button"
+            onclick="renderTab('${tab.id}')"
+            class="shrink-0 px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${activeCls}"
+          >
+            ${escapeHtml(tab.short)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTab(tabId) {
+      const validTab = TABS.some((t) => t.id === tabId) ? tabId : 'cover';
+      activeTab = validTab;
+      renderTabNav();
+
+      const contentEl = document.getElementById('tab-content');
+      if (!contentEl) return;
+
+      const renderer = TAB_RENDERERS[validTab] || renderCover;
+      try {
+        contentEl.innerHTML = renderer();
+        if (validTab === 'bab1') {
+          renderBab1DurasiTable();
+        } else if (validTab === 'bab12') {
+          renderSiswaSampleTable();
+        }
+      } catch (err) {
+        contentEl.innerHTML = `
+          <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-6 text-rose-800 dark:text-rose-200">
+            <h3 class="font-bold text-base mb-1">Terjadi kesalahan saat merender tab materi</h3>
+            <p class="text-sm">${escapeHtml(err && err.message ? err.message : 'Kesalahan tak terduga')}</p>
+          </div>
+        `;
+      }
+
+      const idx = TABS.findIndex((t) => t.id === validTab);
+      const prevBtn = document.getElementById('prev-tab-btn');
+      const nextBtn = document.getElementById('next-tab-btn');
+      const progressLabel = document.getElementById('tab-progress-label');
+
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= TABS.length - 1;
+      if (progressLabel) {
+        progressLabel.textContent = `Tab ${idx + 1} dari ${TABS.length} — ${TABS[idx] ? TABS[idx].title : ''}`;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function navigateTab(delta) {
+      const idx = TABS.findIndex((t) => t.id === activeTab);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < TABS.length) {
+        renderTab(TABS[nextIdx].id);
+      }
+    }
+
+    function applyTheme(isDark) {
+      const htmlEl = document.documentElement;
+      if (isDark) {
+        htmlEl.classList.add('dark');
+      } else {
+        htmlEl.classList.remove('dark');
+      }
+      try {
+        localStorage.setItem('modul_theme', isDark ? 'dark' : 'light');
+      } catch (e) {
+        // Abaikan jika localStorage tidak tersedia
+      }
+    }
+
+    function toggleTheme() {
+      const currentlyDark = document.documentElement.classList.contains('dark');
+      applyTheme(!currentlyDark);
+    }
+
+    function initApp() {
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem('modul_theme');
+      } catch (e) {
+        savedTheme = null;
+      }
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+      renderTab('cover');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
