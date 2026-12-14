@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
+    // Konfigurasi tema Tailwind berbasis class (dark/light) dan tipografi Inter + JetBrains Mono
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -34,7 +35,7 @@
     };
   </script>
   <style>
-    /* Styling tambahan untuk tata letak cetak/A4 dan scrollbar tab */
+    /* Scrollbar halus pada bilah tab horizontal dan aturan cetak A4 */
     .no-scrollbar::-webkit-scrollbar {
       height: 6px;
     }
@@ -95,13 +96,18 @@
 
   <!-- Area Utama Konten Tab -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-    <!-- Banner Alur Deep Learning -->
-    <div class="no-print mb-5 rounded-xl bg-gradient-to-r from-navy-900 via-navy-800 to-cyan-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded bg-cyan-400/20 text-cyan-300 font-bold">TPACK &amp; Deep Learning</span>
-        <span>Alur Belajar: <strong>Pahami</strong> → <strong>Amati</strong> → <strong>Praktikkan</strong> → <strong>Uji</strong> → <strong>Kembangkan</strong></span>
+    <!-- Banner Alur Deep Learning + Bilah Progres -->
+    <div class="no-print mb-5 rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-cyan-900 text-white p-4 shadow-sm border border-cyan-500/20 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-cyan-400/20 text-cyan-300 font-bold">TPACK &amp; Deep Learning</span>
+          <span>1. <strong>Pahami</strong> → 2. <strong>Amati</strong> → 3. <strong>Praktikkan</strong> → 4. <strong>Uji</strong> → 5. <strong>Kembangkan</strong></span>
+        </div>
+        <div id="tab-progress-label" class="font-semibold text-cyan-200"></div>
       </div>
-      <div id="tab-progress-label" class="font-semibold text-cyan-200"></div>
+      <div class="w-full h-2 rounded-full bg-navy-950/80 overflow-hidden border border-white/10">
+        <div id="tab-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-400 transition-all duration-300" style="width: 8%;"></div>
+      </div>
     </div>
 
     <!-- Wadah Konten Dinamis Tab -->
@@ -155,7 +161,7 @@
       { id: 'bab3', short: '03. Model', title: 'BAB 3 — Membuat Model Eloquent (Laravel 11)' },
       { id: 'bab4', short: '04. Relasi Eloquent', title: 'BAB 4 — Memahami belongsTo(), hasMany() & Eager Loading' },
       { id: 'bab5', short: '05. Controller', title: 'BAB 5 — Membuat LatenessController (CRUD Lengkap)' },
-      { id: 'bab6', short: '06. Route', title: 'BAB 6 — Membuat Route::resource() & Middleware' },
+      { id: 'bab6', short: '06. Route & Middleware', title: 'BAB 6 — Membuat Route::resource() & Middleware' },
       { id: 'bab7', short: '07. View Blade', title: 'BAB 7 — Membuat View Blade & Filter Durasi Alpine.js' },
       { id: 'bab8', short: '08. Tahun Ajaran', title: 'BAB 8 — Mengambil Tahun Ajaran Aktif dari Database' },
       { id: 'bab9', short: '09. Pengujian', title: 'BAB 9 — Panduan Pengujian Aplikasi Secara Sistematis' },
@@ -398,7 +404,7 @@
             </div>
           </div>
 
-          <!-- Mockup Interaktif Filter Cepat Durasi Keterlambatan (Alpine.js style preview) -->
+          <!-- Mockup Interaktif Filter Cepat Durasi Keterlambatan -->
           <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-cyan-500/30">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
@@ -841,10 +847,6 @@ use Symfony\\Component\\HttpFoundation\\Response;
 
 class WaliKelasMiddleware
 {
-    /**
-     * Memastikan pengguna sudah login (auth) dan teridentifikasi sebagai Wali Kelas
-     * pada tabel 'guru' (melalui relasi users.kode_walikelas -> guru.id atau role wali kelas).
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (!auth()->check()) {
@@ -852,15 +854,12 @@ class WaliKelasMiddleware
         }
 
         $user = auth()->user();
-
-        // Identifikasi wali kelas: cocokkan users.kode_walikelas dengan guru.id
-        // serta cek peran bila kolom 'role' digunakan pada tabel users.
         $guru = Guru::where('id', $user->kode_walikelas)->first();
         $role = strtolower((string) ($user->role ?? ''));
         $isWaliKelasRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
 
         if (!$guru && !$isWaliKelasRole) {
-            abort(403, 'Akses ditolak: akun ini bukan Wali Kelas / Guru pada tabel guru.');
+            abort(403, 'Akses ditolak: akun ini bukan Wali Kelas / Guru.');
         }
 
         return $next($request);
@@ -878,10 +877,6 @@ use Symfony\\Component\\HttpFoundation\\Response;
 
 class SiswaLoginMiddleware
 {
-    /**
-     * Memastikan pengguna sudah login (auth) sebagai Siswa (data pengguna berada di tabel 'users').
-     * Menolak akses jika akun login merupakan akun guru/wali kelas/admin.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (!auth()->check()) {
@@ -893,7 +888,6 @@ class SiswaLoginMiddleware
         $isGuruRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
         $isTerdaftarGuru = Guru::where('id', $user->kode_walikelas)->exists() && $isGuruRole;
 
-        // Jika role eksplisit 'siswa' atau memiliki NIS/status_siswa dan bukan akun guru/wali kelas
         if ($isGuruRole || $isTerdaftarGuru) {
             abort(403, 'Akses ditolak: halaman ini khusus untuk login Siswa.');
         }
@@ -918,7 +912,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Daftarkan alias middleware auth + wali kelas & auth + siswa
         $middleware->alias([
             'walikelas' => WaliKelasMiddleware::class,
             'siswa'     => SiswaLoginMiddleware::class,
@@ -935,13 +928,11 @@ use App\\Http\\Controllers\\LatenessController;
 use App\\Http\\Controllers\\SiswaLatenessController;
 use Illuminate\\Support\\Facades\\Route;
 
-// 1. Route khusus login Wali Kelas (middleware auth + walikelas)
 Route::middleware(['auth', 'walikelas'])->group(function () {
     Route::resource('lateness', LatenessController::class)
         ->except(['show']);
 });
 
-// 2. Route khusus login Siswa (middleware auth + siswa)
 Route::middleware(['auth', 'siswa'])
     ->prefix('siswa')
     ->name('siswa.')
@@ -960,14 +951,8 @@ Route::middleware(['auth', 'siswa'])
             <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Routing &amp; Middleware Autentikasi</span>
             <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — Middleware Auth (Wali Kelas &amp; Siswa) dan Route di web.php</h2>
             <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
-              Middleware <code>auth</code> memastikan pengguna sudah login terlebih dahulu, lalu middleware khusus (<code>walikelas</code> dan <code>siswa</code>) memisahkan hak akses antara akun <strong>Wali Kelas</strong> (terhubung ke tabel <code>guru</code>) dan akun <strong>Siswa</strong> (pada tabel <code>users</code>). Di <strong>Laravel 11</strong>, alias middleware didaftarkan pada <code>bootstrap/app.php</code> dan diterapkan langsung pada route di <code>routes/web.php</code>.
+              Di <strong>Laravel 11</strong>, alias middleware didaftarkan pada <code>bootstrap/app.php</code> dan diterapkan langsung pada route di <code>routes/web.php</code>.
             </p>
-          </div>
-
-          <div class="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-slate-700 dark:text-slate-200 space-y-1">
-            <div class="font-bold text-amber-900 dark:text-amber-300">Catatan Penerapan pada Studi Kasus Ini:</div>
-            <p>• Data guru berada pada tabel <code>guru</code> (<code>id</code>, <code>kode_guru</code>, <code>nama_guru</code>), sedangkan data siswa berada pada tabel <code>users</code> (<code>id</code>, <code>nis</code>, <code>name</code>, <code>kelas</code>, <code>kode_walikelas</code>, <code>role</code>, <code>status_siswa</code>, <code>tahun_ajaran</code>).</p>
-            <p>• Sesuaikan nilai pada kolom <code>role</code> / <code>status_siswa</code> di middleware dengan nilai yang benar-benar dipakai di aplikasi login Anda.</p>
           </div>
 
           ${codeBlock('Perintah Artisan Membuat Middleware', 'bash', 'php artisan make:middleware WaliKelasMiddleware\nphp artisan make:middleware SiswaLoginMiddleware')}
@@ -975,30 +960,6 @@ Route::middleware(['auth', 'siswa'])
           ${codeBlock('app/Http/Middleware/SiswaLoginMiddleware.php', 'php', siswaLoginMiddlewareCode)}
           ${codeBlock('bootstrap/app.php (Registrasi Alias Middleware Laravel 11)', 'php', bootstrapMiddlewareCode)}
           ${codeBlock('routes/web.php (Penulisan Middleware pada Route Wali Kelas & Siswa)', 'php', routeCode)}
-
-          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead class="bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-100">
-                <tr>
-                  <th class="p-2.5">Middleware di web.php</th>
-                  <th class="p-2.5">HTTP Method</th>
-                  <th class="p-2.5">URL</th>
-                  <th class="p-2.5">Function Controller</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness</td><td class="p-2.5">LatenessController@index</td></tr>
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness/create</td><td class="p-2.5">LatenessController@create</td></tr>
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">POST</td><td class="p-2.5">/lateness</td><td class="p-2.5">LatenessController@store</td></tr>
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">GET</td><td class="p-2.5">/lateness/{id}/edit</td><td class="p-2.5">LatenessController@edit</td></tr>
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">PUT/PATCH</td><td class="p-2.5">/lateness/{id}</td><td class="p-2.5">LatenessController@update</td></tr>
-                <tr><td class="p-2.5">['auth', 'walikelas']</td><td class="p-2.5">DELETE</td><td class="p-2.5">/lateness/{id}</td><td class="p-2.5">LatenessController@destroy</td></tr>
-                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan</td><td class="p-2.5">SiswaLatenessController@index</td></tr>
-                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan/export/pdf</td><td class="p-2.5">SiswaLatenessController@exportPdf</td></tr>
-                <tr><td class="p-2.5">['auth', 'siswa']</td><td class="p-2.5">GET</td><td class="p-2.5">/siswa/riwayat-keterlambatan/export/excel</td><td class="p-2.5">SiswaLatenessController@exportExcel</td></tr>
-              </tbody>
-            </table>
-          </div>
         </div>
       `;
     }
@@ -1021,7 +982,6 @@ Route::middleware(['auth', 'siswa'])
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
 
-    {{-- Filter Cepat Durasi Keterlambatan menggunakan Alpine.js --}}
     <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="button" @click="durasiFilter = 'all'" class="btn btn-sm btn-outline-primary">Tampil Semua</button>
         <button type="button" @click="durasiFilter = '5'" class="btn btn-sm btn-outline-primary">5 Menit</button>
@@ -1189,7 +1149,7 @@ $tahunAjaranAktif = TahunAjaran::where('status', 'Aktif')
         <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
           <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 8 — Mengambil Tahun Ajaran Aktif dari Database</h2>
           <p class="text-sm text-slate-600 dark:text-slate-300">
-            Mengambil tahun ajaran aktif dari tabel <code>tahun_ajarans</code> jauh lebih adaptif daripada menulis literal seperti <code>'2026/2027'</code> secara manual di Controller. Jika terjadi pergantian tahun ajaran, cukup ubah status di database tanpa mengubah kode program. Catatan: pastikan nama kolom <code>status</code> dan <code>tahun_ajaran</code> disesuaikan dengan struktur aktual tabel <code>tahun_ajarans</code> Anda.
+            Mengambil tahun ajaran aktif dari tabel <code>tahun_ajarans</code> jauh lebih adaptif daripada menulis literal seperti <code>'2026/2027'</code> secara manual di Controller. Pastikan nama kolom <code>status</code> dan <code>tahun_ajaran</code> disesuaikan dengan struktur aktual tabel <code>tahun_ajarans</code> Anda.
           </p>
           ${codeBlock('Mengambil Tahun Ajaran Aktif via Eloquent', 'php', taCode)}
         </div>
@@ -1341,9 +1301,6 @@ class SiswaLatenessController extends Controller
     public function exportPdf(Request $request)
     {
         $payload = $this->queryRiwayatSiswa($request);
-        // Contoh DomPDF:
-        // $pdf = \\Barryvdh\\DomPDF\\Facade\\Pdf::loadView('siswa.lateness.pdf', $payload);
-        // return $pdf->download('riwayat-keterlambatan-' . $payload['siswa']->nis . '.pdf');
         return view('siswa.lateness.pdf', $payload);
     }
 
@@ -1384,7 +1341,7 @@ class SiswaLatenessController extends Controller
 use App\\Http\\Controllers\\SiswaLatenessController;
 use Illuminate\\Support\\Facades\\Route;
 
-Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () {
+Route::middleware(['auth', 'siswa'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::get('/riwayat-keterlambatan', [SiswaLatenessController::class, 'index'])
         ->name('lateness.index');
     Route::get('/riwayat-keterlambatan/export/pdf', [SiswaLatenessController::class, 'exportPdf'])
@@ -1501,7 +1458,6 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
               </div>
             </div>
 
-            <!-- Kartu Ringkasan Statistik Siswa -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
                 <div class="text-slate-500 dark:text-slate-400">Total Catatan (Rentang Aktif)</div>
@@ -1517,7 +1473,6 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
               </div>
             </div>
 
-            <!-- Form Filter Rentang Tanggal -->
             <div class="grid sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 text-xs">
               <div>
                 <label for="siswa-tgl-awal" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Dari Tanggal</label>
@@ -1559,7 +1514,6 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
               </div>
             </div>
 
-            <!-- Tabel Riwayat Keterlambatan Siswa -->
             <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900">
               <table class="w-full text-left text-xs border-collapse">
                 <thead class="bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200">
@@ -1635,7 +1589,7 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
       { siswa: 'Ahmad Fauzi', kelas: 'XII RPL 1', tanggal: '2026-08-05', jam: '07:05:00', durasi: 5, alasan: 'Ban bocor' },
       { siswa: 'Nadia Putri', kelas: 'XII RPL 1', tanggal: '2026-08-07', jam: '07:10:00', durasi: 10, alasan: 'Hujan pagi' },
       { siswa: 'Rizky Pratama', kelas: 'XII RPL 1', tanggal: '2026-08-12', jam: '07:20:00', durasi: 20, alasan: 'Angkutan penuh' },
-      { siswa: 'Siti Rahma', kelas: 'XII RPL 1', tanggal: '2026-08-15', durasi: 5, jam: '07:05:00', alasan: 'Antre sarapan' },
+      { siswa: 'Siti Rahma', kelas: 'XII RPL 1', tanggal: '2026-08-15', jam: '07:05:00', durasi: 5, alasan: 'Antre sarapan' },
     ];
 
     let currentBab1Filter = 'all';
@@ -1775,7 +1729,7 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
     }
 
     // =========================================================================
-    // NAVIGASI TAB & TEMA
+    // NAVIGASI TAB, PROGRES & TEMA
     // =========================================================================
     function renderTabNav() {
       const navList = document.getElementById('tab-nav-list');
@@ -1827,11 +1781,16 @@ Route::middleware(['auth'])->prefix('siswa')->name('siswa.')->group(function () 
       const prevBtn = document.getElementById('prev-tab-btn');
       const nextBtn = document.getElementById('next-tab-btn');
       const progressLabel = document.getElementById('tab-progress-label');
+      const progressBar = document.getElementById('tab-progress-bar');
 
       if (prevBtn) prevBtn.disabled = idx <= 0;
       if (nextBtn) nextBtn.disabled = idx >= TABS.length - 1;
       if (progressLabel) {
         progressLabel.textContent = `Tab ${idx + 1} dari ${TABS.length} — ${TABS[idx] ? TABS[idx].title : ''}`;
+      }
+      if (progressBar) {
+        const pct = Math.max(8, Math.round(((idx + 1) / TABS.length) * 100));
+        progressBar.style.width = `${pct}%`;
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
