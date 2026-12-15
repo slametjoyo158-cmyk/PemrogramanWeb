@@ -555,9 +555,9 @@ class Lateness extends Model
 namespace App\\Models;
 
 use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
-use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Foundation\\Auth\\User as Authenticatable;
 
-class Guru extends Model
+class Guru extends Authenticatable
 {
     use HasFactory;
 
@@ -566,7 +566,21 @@ class Guru extends Model
     protected $fillable = [
         'kode_guru',
         'nama_guru',
+        'username',
+        'password',
     ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+        ];
+    }
 
     public function siswaBinaan()
     {
@@ -665,16 +679,13 @@ use App\\Models\\Lateness;
 use App\\Models\\TahunAjaran;
 use App\\Models\\User;
 use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
 
 class LatenessController extends Controller
 {
     private function getGuruLogin(): ?Guru
     {
-        $user = auth()->user();
-        if (!$user || !$user->kode_walikelas) {
-            return null;
-        }
-        return Guru::where('id', $user->kode_walikelas)->first();
+        return Auth::guard('guru')->user();
     }
 
     private function getTahunAjaranAktif(): ?string
@@ -836,71 +847,41 @@ class LatenessController extends Controller
     }
 
     function renderBab6() {
-      const waliKelasMiddlewareCode = `<?php
+      const roleMiddlewareCode = `<?php
 
 namespace App\\Http\\Middleware;
 
-use App\\Models\\Guru;
 use Closure;
 use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
 use Symfony\\Component\\HttpFoundation\\Response;
 
-class WaliKelasMiddleware
+class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $role): Response
     {
-        if (!auth()->check()) {
-            return redirect()->route('login');
+        if ($role === 'walikelas' || $role === 'guru') {
+            if (!Auth::guard('guru')->check()) {
+                return redirect()->route('login');
+            }
+            return $next($request);
         }
 
-        $user = auth()->user();
-        $guru = Guru::where('id', $user->kode_walikelas)->first();
-        $role = strtolower((string) ($user->role ?? ''));
-        $isWaliKelasRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
-
-        if (!$guru && !$isWaliKelasRole) {
-            abort(403, 'Akses ditolak: akun ini bukan Wali Kelas / Guru.');
+        if ($role === 'siswa') {
+            if (!Auth::guard('web')->check()) {
+                return redirect()->route('login');
+            }
+            return $next($request);
         }
 
-        return $next($request);
-    }
-}`;
-
-      const siswaLoginMiddlewareCode = `<?php
-
-namespace App\\Http\\Middleware;
-
-use App\\Models\\Guru;
-use Closure;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
-
-class SiswaLoginMiddleware
-{
-    public function handle(Request $request, Closure $next): Response
-    {
-        if (!auth()->check()) {
-            return redirect()->route('login');
-        }
-
-        $user = auth()->user();
-        $role = strtolower((string) ($user->role ?? ''));
-        $isGuruRole = in_array($role, ['walikelas', 'wali_kelas', 'guru', 'konselor', 'admin']);
-        $isTerdaftarGuru = Guru::where('id', $user->kode_walikelas)->exists() && $isGuruRole;
-
-        if ($isGuruRole || $isTerdaftarGuru) {
-            abort(403, 'Akses ditolak: halaman ini khusus untuk login Siswa.');
-        }
-
-        return $next($request);
+        abort(403, 'Akses ditolak.');
     }
 }`;
 
       const bootstrapMiddlewareCode = `<?php
 // bootstrap/app.php (Laravel 11)
 
-use App\\Http\\Middleware\\SiswaLoginMiddleware;
-use App\\Http\\Middleware\\WaliKelasMiddleware;
+use App\\Http\\Middleware\\RoleMiddleware;
 use Illuminate\\Foundation\\Application;
 use Illuminate\\Foundation\\Configuration\\Exceptions;
 use Illuminate\\Foundation\\Configuration\\Middleware;
@@ -913,8 +894,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'walikelas' => WaliKelasMiddleware::class,
-            'siswa'     => SiswaLoginMiddleware::class,
+            'role' => RoleMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
@@ -928,12 +908,14 @@ use App\\Http\\Controllers\\LatenessController;
 use App\\Http\\Controllers\\SiswaLatenessController;
 use Illuminate\\Support\\Facades\\Route;
 
-Route::middleware(['auth', 'walikelas'])->group(function () {
+// Route wali kelas/guru menggunakan guard 'guru' (tabel guru) + 1 RoleMiddleware berparameter
+Route::middleware(['auth:guru', 'role:walikelas'])->group(function () {
     Route::resource('lateness', LatenessController::class)
         ->except(['show']);
 });
 
-Route::middleware(['auth', 'siswa'])
+// Route siswa menggunakan guard 'web' (tabel users) + 1 RoleMiddleware berparameter
+Route::middleware(['auth:web', 'role:siswa'])
     ->prefix('siswa')
     ->name('siswa.')
     ->group(function () {
@@ -949,17 +931,16 @@ Route::middleware(['auth', 'siswa'])
         <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Routing &amp; Middleware Autentikasi</span>
-            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — Middleware Auth (Wali Kelas &amp; Siswa) dan Route di web.php</h2>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — 1 Role Middleware Sederhana (Wali Kelas / Guru &amp; Siswa) di Laravel 11</h2>
             <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
-              Di <strong>Laravel 11</strong>, alias middleware didaftarkan pada <code>bootstrap/app.php</code> dan diterapkan langsung pada route di <code>routes/web.php</code>.
+              Cukup gunakan <strong>1 file <code>RoleMiddleware</code></strong> sederhana yang memeriksa parameter <code>$role</code>: <code>walikelas</code>/<code>guru</code> mengecek <code>Auth::guard('guru')</code> (tabel <code>guru</code>) dan <code>siswa</code> mengecek <code>Auth::guard('web')</code> (tabel <code>users</code>).
             </p>
           </div>
 
-          ${codeBlock('Perintah Artisan Membuat Middleware', 'bash', 'php artisan make:middleware WaliKelasMiddleware\nphp artisan make:middleware SiswaLoginMiddleware')}
-          ${codeBlock('app/Http/Middleware/WaliKelasMiddleware.php', 'php', waliKelasMiddlewareCode)}
-          ${codeBlock('app/Http/Middleware/SiswaLoginMiddleware.php', 'php', siswaLoginMiddlewareCode)}
-          ${codeBlock('bootstrap/app.php (Registrasi Alias Middleware Laravel 11)', 'php', bootstrapMiddlewareCode)}
-          ${codeBlock('routes/web.php (Penulisan Middleware pada Route Wali Kelas & Siswa)', 'php', routeCode)}
+          ${codeBlock('Perintah Artisan Membuat 1 RoleMiddleware', 'bash', 'php artisan make:middleware RoleMiddleware')}
+          ${codeBlock('app/Http/Middleware/RoleMiddleware.php', 'php', roleMiddlewareCode)}
+          ${codeBlock('bootstrap/app.php (Registrasi Alias role Laravel 11)', 'php', bootstrapMiddlewareCode)}
+          ${codeBlock('routes/web.php (Penulisan 1 RoleMiddleware pada Route Wali Kelas & Siswa)', 'php', routeCode)}
         </div>
       `;
     }
