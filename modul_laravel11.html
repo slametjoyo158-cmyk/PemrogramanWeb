@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
-<head> 
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Modul Praktik Laravel 11 — Eloquent ORM CRUD Keterlambatan Siswa</title>
@@ -1237,6 +1237,7 @@ namespace App\\Http\\Controllers;
 
 use App\\Models\\Lateness;
 use App\\Models\\TahunAjaran;
+use Fpdf;
 use Illuminate\\Http\\Request;
 
 class SiswaLatenessController extends Controller
@@ -1279,10 +1280,64 @@ class SiswaLatenessController extends Controller
         return view('siswa.lateness.index', $payload);
     }
 
+    // Generate laporan PDF menggunakan FPDF (composer require setasign/fpdf)
     public function exportPdf(Request $request)
     {
         $payload = $this->queryRiwayatSiswa($request);
-        return view('siswa.lateness.pdf', $payload);
+        $siswa = $payload['siswa'];
+        $riwayat = $payload['riwayat'];
+        $rentang = ($payload['tanggalAwal'] ?: 'Awal') . ' s.d. ' . ($payload['tanggalAkhir'] ?: 'Akhir');
+
+        $pdf = new Fpdf('P', 'mm', 'A4');
+        $pdf->AddPage();
+
+        $pdf->SetFont('Arial', 'B', 14);
+        $pdf->Cell(0, 8, 'LAPORAN RIWAYAT KETERLAMBATAN SISWA', 0, 1, 'C');
+
+        $pdf->SetFont('Arial', '', 10);
+        $pdf->Cell(0, 6, 'Nama / NIS : ' . ($siswa->name ?? '-') . ' (' . ($siswa->nis ?? '-') . ')', 0, 1);
+        $pdf->Cell(0, 6, 'Kelas / TA : ' . ($siswa->kelas ?? '-') . ' / ' . ($payload['tahunAjaranAktif'] ?? '-'), 0, 1);
+        $pdf->Cell(0, 6, 'Rentang    : ' . $rentang, 0, 1);
+        $pdf->Ln(3);
+
+        // Header tabel FPDF
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->SetFillColor(226, 232, 240);
+        $pdf->Cell(10, 7, 'No', 1, 0, 'C', true);
+        $pdf->Cell(26, 7, 'Tanggal', 1, 0, 'C', true);
+        $pdf->Cell(24, 7, 'Jam Datang', 1, 0, 'C', true);
+        $pdf->Cell(22, 7, 'Durasi', 1, 0, 'C', true);
+        $pdf->Cell(60, 7, 'Alasan', 1, 0, 'L', true);
+        $pdf->Cell(28, 7, 'Guru Pencatat', 1, 1, 'L', true);
+
+        // Isi baris tabel FPDF
+        $pdf->SetFont('Arial', '', 9);
+        $totalMenit = 0;
+        if ($riwayat->isEmpty()) {
+            $pdf->Cell(180, 8, 'Tidak ada riwayat keterlambatan pada rentang tanggal ini.', 1, 1, 'C');
+        } else {
+            foreach ($riwayat as $i => $item) {
+                $totalMenit += (int) $item->durasi_menit;
+                $guruNama = optional($item->konselor)->nama_guru ?? $item->konselor_id ?? '-';
+
+                $pdf->Cell(10, 7, (string) ($i + 1), 1, 0, 'C');
+                $pdf->Cell(26, 7, (string) $item->date, 1, 0, 'C');
+                $pdf->Cell(24, 7, (string) $item->time, 1, 0, 'C');
+                $pdf->Cell(22, 7, $item->durasi_menit . ' mnt', 1, 0, 'C');
+                $pdf->Cell(60, 7, mb_strimwidth((string) ($item->reason ?? '-'), 0, 36, '...'), 1, 0, 'L');
+                $pdf->Cell(28, 7, mb_strimwidth((string) $guruNama, 0, 16, '...'), 1, 1, 'L');
+            }
+        }
+
+        $pdf->Ln(3);
+        $pdf->SetFont('Arial', 'B', 10);
+        $pdf->Cell(0, 7, 'Total Keterlambatan: ' . $riwayat->count() . ' kali | Akumulasi: ' . $totalMenit . ' menit', 0, 1);
+
+        $fileName = 'riwayat-keterlambatan-' . ($siswa->nis ?? $siswa->id ?? 'siswa') . '.pdf';
+        return response($pdf->Output('S'), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
     }
 
     public function exportExcel(Request $request)
@@ -1412,7 +1467,7 @@ Route::middleware(['auth', 'siswa'])->prefix('siswa')->name('siswa.')->group(fun
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
-                  Tampilan Halaman Siswa (Portal Riwayat Keterlambatan)
+                  Tampilan Halaman Siswa (Portal Riwayat Keterlambatan • Export FPDF &amp; Excel)
                 </span>
                 <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mt-1.5">
                   Riwayat Keterlambatan Saya — Ahmad Fauzi (NIS: 202412001)
@@ -1427,7 +1482,7 @@ Route::middleware(['auth', 'siswa'])->prefix('siswa')->name('siswa.')->group(fun
                   onclick="downloadSiswaSample('pdf')"
                   class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
                 >
-                  Download PDF
+                  Download PDF (FPDF)
                 </button>
                 <button
                   type="button"
@@ -1515,19 +1570,19 @@ Route::middleware(['auth', 'siswa'])->prefix('siswa')->name('siswa.')->group(fun
         </div>
 
         ${practiceBlock({
-          title: '12.1 Controller, Route & View Blade Riwayat Siswa',
-          tujuan: 'Menyaring riwayat milik siswa login berdasarkan rentang tanggal serta menyediakan unduhan PDF dan Excel.',
-          konsep: 'Gunakan <code>where(\'siswa_id\', $siswa-&gt;id)</code> dan <code>whereBetween(\'date\', [$tanggalAwal, $tanggalAkhir])</code> pada query bersama.',
+          title: '12.1 Controller (FPDF + Excel), Route & View Blade Riwayat Siswa',
+          tujuan: 'Menyaring riwayat milik siswa login berdasarkan rentang tanggal serta mengunduh laporan PDF menggunakan FPDF dan Excel.',
+          konsep: 'Gunakan <code>where(\'siswa_id\', $siswa-&gt;id)</code> dan <code>whereBetween(\'date\', [$tanggalAwal, $tanggalAkhir])</code> pada query bersama, lalu render tabel ke PDF menggunakan library <code>FPDF</code>.',
           lokasi: 'app/Http/Controllers/SiswaLatenessController.php, routes/web.php & resources/views/siswa/lateness/index.blade.php',
-          perintah: 'php artisan make:controller SiswaLatenessController',
+          perintah: 'composer require setasign/fpdf && php artisan make:controller SiswaLatenessController',
           kode:
             codeBlock('app/Http/Controllers/SiswaLatenessController.php', 'php', siswaControllerCode) +
             codeBlock('routes/web.php', 'php', siswaRouteCode) +
             codeBlock('resources/views/siswa/lateness/index.blade.php', 'blade', siswaBladeCode),
-          penjelasan: 'Parameter tanggal dikirim ulang pada link PDF dan Excel sehingga laporan yang diunduh sesuai dengan rentang yang sedang dilihat.',
-          hasil: 'Siswa dapat memfilter riwayat keterlambatannya dan mengunduh laporan PDF/Excel.',
-          kesalahan: 'Lupa membatasi siswa_id sehingga siswa lain dapat mengakses riwayat orang lain.',
-          pertanyaan: 'Mengapa validasi after_or_equal:tanggal_awal penting pada filter rentang tanggal?',
+          penjelasan: 'Method <code>exportPdf()</code> merender header, identitas siswa, baris riwayat, dan rekap durasi memakai sel FPDF (<code>Cell</code>) lalu mengirimkannya sebagai unduhan <code>.pdf</code>.',
+          hasil: 'Siswa dapat memfilter riwayat keterlambatannya dan mengunduh laporan FPDF maupun Excel.',
+          kesalahan: 'Menampilkan karakter echo/spasi sebelum output PDF sehingga file PDF rusak saat dibuka.',
+          pertanyaan: 'Mengapa pada FPDF lebar kolom (Cell) perlu diatur secara presisi agar tidak terpotong ke baris baru?',
         })}
       `;
     }
@@ -1674,38 +1729,115 @@ Route::middleware(['auth', 'siswa'])->prefix('siswa')->name('siswa.')->group(fun
       renderSiswaSampleTable();
     }
 
+    // Helper pembangun dokumen PDF valid bergaya FPDF (Helvetica/Arial, A4 Portrait) untuk preview unduhan
+    function buildFpdfBinaryBlob(rows, rentangLabel, totalMenit) {
+      const sanitizePdfText = (val) =>
+        String(val ?? '-')
+          .replace(/[^\x20-\x7E]/g, ' ')
+          .replace(/\\/g, '\\\\')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)');
+
+      const lines = [
+        'BT /F1 13 Tf 36 800 Td (LAPORAN RIWAYAT KETERLAMBATAN SISWA - FPDF) Tj ET',
+        'BT /F1 10 Tf 36 782 Td (Nama / NIS: Ahmad Fauzi (202412001) | Kelas: XII RPL 1 | TA: 2026/2027) Tj ET',
+        `BT /F1 10 Tf 36 766 Td (${sanitizePdfText('Rentang Tanggal: ' + rentangLabel)}) Tj ET`,
+        'BT /F1 9 Tf 36 742 Td (No | Tanggal    | Jam Datang | Durasi   | Alasan                 | Guru) Tj ET',
+        'BT /F1 9 Tf 36 730 Td (--------------------------------------------------------------------------------------) Tj ET',
+      ];
+
+      let y = 714;
+      if (!rows.length) {
+        lines.push(`BT /F1 9 Tf 36 ${y} Td (${sanitizePdfText('Tidak ada data pada rentang ' + rentangLabel)}) Tj ET`);
+        y -= 14;
+      } else {
+        rows.forEach((r, idx) => {
+          if (y < 70) return;
+          const rowText = `${idx + 1}  | ${r.tanggal} | ${r.jam}   | ${r.durasi} menit | ${String(r.alasan || '-').slice(0, 22).padEnd(22, ' ')} | ${String(r.guru || '-').slice(0, 14)}`;
+          lines.push(`BT /F1 9 Tf 36 ${y} Td (${sanitizePdfText(rowText)}) Tj ET`);
+          y -= 14;
+        });
+      }
+
+      y -= 8;
+      lines.push(`BT /F1 10 Tf 36 ${Math.max(48, y)} Td (${sanitizePdfText('Total: ' + rows.length + ' kali | Akumulasi Durasi: ' + totalMenit + ' menit')}) Tj ET`);
+
+      const streamContent = lines.join('\n');
+      const objects = [
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj',
+        '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+        `5 0 obj << /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj`,
+      ];
+
+      let pdfString = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj) => {
+        offsets.push(pdfString.length);
+        pdfString += obj + '\n';
+      });
+
+      const xrefStart = pdfString.length;
+      pdfString += `xref\n0 ${objects.length + 1}\n`;
+      pdfString += '0000000000 65535 f \n';
+      for (let i = 1; i < offsets.length; i += 1) {
+        pdfString += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      }
+      pdfString += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+      return new Blob([pdfString], { type: 'application/pdf' });
+    }
+
+    // Mengunduh contoh laporan PDF (FPDF) atau Excel (.csv dengan UTF-8 BOM)
     function downloadSiswaSample(type) {
       const { rows, awal, akhir } = getFilteredSiswaRecords();
       const statusEl = document.getElementById('siswa-preview-status');
+      const totalMenit = rows.reduce((sum, r) => sum + Number(r.durasi || 0), 0);
+      const rentangLabel = `${awal || 'Awal'} s.d. ${akhir || 'Akhir'}`;
 
-      if (type === 'excel') {
-        const csvLines = [
-          ['No', 'Tanggal', 'Jam Terlambat', 'Durasi (Menit)', 'Alasan', 'Guru Pencatat'],
-          ...rows.map((r, i) => [i + 1, r.tanggal, r.jam, r.durasi, r.alasan, r.guru]),
-        ].map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+      try {
+        if (type === 'excel') {
+          const csvLines = [
+            ['No', 'Tanggal', 'Jam Terlambat', 'Durasi (Menit)', 'Alasan', 'Guru Pencatat'],
+            ...rows.map((r, i) => [i + 1, r.tanggal, r.jam, r.durasi, r.alasan, r.guru]),
+            ['', '', 'Total Durasi', totalMenit, '', ''],
+          ].map((line) => line.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
 
-        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `riwayat-keterlambatan-siswa-${awal || 'all'}-${akhir || 'all'}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        if (statusEl) statusEl.textContent = `Berhasil mengunduh contoh laporan Excel/CSV (${rows.length} baris).`;
-      } else {
-        const htmlReport = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan Keterlambatan Siswa</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h2>Laporan Riwayat Keterlambatan Siswa</h2><p>Nama: Ahmad Fauzi (XII RPL 1) | Rentang: ${escapeHtml(awal || 'Semua')} s.d. ${escapeHtml(akhir || 'Semua')}</p><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Alasan</th><th>Guru Pencatat</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(r.tanggal)}</td><td>${escapeHtml(r.jam)}</td><td>${r.durasi} menit</td><td>${escapeHtml(r.alasan)}</td><td>${escapeHtml(r.guru)}</td></tr>`).join('')}</tbody></table></body></html>`;
-        const blob = new Blob([htmlReport], { type: 'text/html;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `laporan-keterlambatan-siswa-${awal || 'all'}-${akhir || 'all'}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        if (statusEl) statusEl.textContent = `Berhasil mengunduh draf laporan cetak PDF (${rows.length} baris).`;
+          const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `riwayat-keterlambatan-siswa-${awal || 'semua'}-${akhir || 'semua'}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          if (statusEl) {
+            statusEl.textContent = `Berhasil mengunduh file Excel/CSV (${rows.length} catatan, rentang ${rentangLabel}).`;
+          }
+          showCopyToast('Laporan Excel (.csv) berhasil diunduh!');
+        } else {
+          const blob = buildFpdfBinaryBlob(rows, rentangLabel, totalMenit);
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `riwayat-keterlambatan-fpdf-${awal || 'semua'}-${akhir || 'semua'}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          if (statusEl) {
+            statusEl.textContent = `Berhasil mengunduh laporan PDF (FPDF) (${rows.length} catatan, rentang ${rentangLabel}).`;
+          }
+          showCopyToast('Laporan PDF (FPDF) berhasil diunduh!');
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `Gagal mengunduh berkas: ${err && err.message ? err.message : 'Kesalahan tak terduga'}`;
+        }
       }
     }
 
