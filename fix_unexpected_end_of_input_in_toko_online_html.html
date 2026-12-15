@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modul Praktik Laravel 11 — Toko Online Eloquent ORM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    // Konfigurasi Tailwind berbasis class (dark/light) dan tipografi Inter + JetBrains Mono
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              800: '#102a43',
+              900: '#0b192c',
+              950: '#060e1a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Scrollbar halus pada navigasi tab horizontal & aturan cetak */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header Identitas Sekolah & Modul -->
+  <header class="no-print sticky top-0 z-30 bg-navy-900 text-white border-b border-cyan-500/30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-navy-950 text-sm shadow">
+          PPLG
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+            SMK Bhakti Persada Patebon Kendal • Pemrograman Web (Kelas XII)
+          </div>
+          <h1 class="text-sm sm:text-base font-bold leading-snug">
+            Membangun Aplikasi Toko Online Menggunakan Laravel 11 Eloquent ORM (CRUD &amp; Transaksi)
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span class="hidden lg:inline-block px-2.5 py-1 rounded-lg bg-navy-800 text-cyan-200 border border-cyan-500/20">
+          Pengajar: Slamet Joyo, M.S.T., Gr.
+        </span>
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-100 border border-slate-700 font-medium transition cursor-pointer"
+        >
+          Mode Gelap/Terang
+        </button>
+      </div>
+    </div>
+
+    <!-- Bilah Navigasi Tab Materi -->
+    <nav aria-label="Navigasi Materi per Tab" class="bg-navy-950/90 border-t border-slate-800">
+      <div id="tab-nav-list" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </nav>
+  </header>
+
+  <!-- Area Utama Konten Tab -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Banner Alur Deep Learning + Bilah Progres -->
+    <div class="no-print mb-5 rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-cyan-900 text-white p-4 shadow-sm border border-cyan-500/20 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-cyan-400/20 text-cyan-300 font-bold">TPACK &amp; Deep Learning</span>
+          <span>1. <strong>Pahami</strong> → 2. <strong>Amati</strong> → 3. <strong>Praktikkan</strong> → 4. <strong>Uji</strong> → 5. <strong>Kembangkan</strong></span>
+        </div>
+        <div id="tab-progress-label" class="font-semibold text-cyan-200"></div>
+      </div>
+      <div class="w-full h-2 rounded-full bg-navy-950/80 overflow-hidden border border-white/10">
+        <div id="tab-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-400 transition-all duration-300" style="width: 8%;"></div>
+      </div>
+    </div>
+
+    <!-- Wadah Konten Dinamis Tab -->
+    <section id="tab-content" class="space-y-6"></section>
+
+    <!-- Navigasi Bawah -->
+    <div class="no-print mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+      <button
+        type="button"
+        id="prev-tab-btn"
+        onclick="navigateTab(-1)"
+        class="px-4 py-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        ← Materi Sebelumnya
+      </button>
+      <button
+        type="button"
+        id="next-tab-btn"
+        onclick="navigateTab(1)"
+        class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold shadow disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        Materi Berikutnya →
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer Konsisten -->
+  <footer class="no-print bg-navy-900 text-slate-300 border-t border-slate-800 py-4 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+      <span>SMK Bhakti Persada Patebon Kendal • Program Keahlian PPLG • Laravel 11 Toko Online</span>
+      <span>Disusun oleh Slamet Joyo, M.S.T., Gr.</span>
+    </div>
+  </footer>
+
+  <!-- Toast Salin Kode -->
+  <div
+    id="copy-toast"
+    class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-navy-900 text-cyan-300 border border-cyan-500/40 shadow-lg text-xs font-semibold"
+  >
+    Kode berhasil disalin ke clipboard!
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA TAB MODUL TOKO ONLINE (LARAVEL 11 + ELOQUENT ORM)
+    // =========================================================================
+    const TABS = [
+      { id: 'cover', short: '00. Sampul & Tujuan', title: 'Sampul Modul, Identitas & Tujuan Pembelajaran (Toko Online)' },
+      { id: 'bab1', short: '01. Studi Kasus', title: 'BAB 1 — Pengenalan Studi Kasus Toko Online' },
+      { id: 'bab2', short: '02. Database & ERD', title: 'BAB 2 — Struktur Database Toko Online, Relasi & ERD' },
+      { id: 'bab3', short: '03. Model Eloquent', title: 'BAB 3 — Membuat Model Kategori, Produk, Pesanan & DetailPesanan' },
+      { id: 'bab4', short: '04. Relasi & Query', title: 'BAB 4 — Relasi hasMany(), belongsTo(), Eager Loading & DB::transaction()' },
+      { id: 'bab5', short: '05. Controller CRUD', title: 'BAB 5 — Membuat ProdukController (CRUD + Filter Kategori & Stok)' },
+      { id: 'bab6', short: '06. Route & Middleware', title: 'BAB 6 — Route::resource(), Middleware Admin & Pelanggan (Laravel 11)' },
+      { id: 'bab7', short: '07. View Blade', title: 'BAB 7 — View Blade Katalog, Form Tambah/Edit & Filter Cepat Alpine.js' },
+      { id: 'bab8', short: '08. Checkout & Riwayat', title: 'BAB 8 — Keranjang / Checkout Pelanggan & Riwayat Pesanan' },
+      { id: 'bab9', short: '09. Pengujian & Error', title: 'BAB 9 — Panduan Pengujian & Troubleshooting Error Umum' },
+      { id: 'bab10', short: '10. Tantangan & Penutup', title: 'BAB 10 — Tantangan Pengembangan Mandiri & Kesimpulan' },
+    ];
+
+    let activeTab = 'cover';
+
+    // =========================================================================
+    // UTILITAS KEAMANAN & SALIN KODE
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showCopyToast(msg) {
+      const toast = document.getElementById('copy-toast');
+      if (!toast) return;
+      toast.textContent = msg || 'Kode berhasil disalin!';
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function copyCodeBlock(btn) {
+      const wrapper = btn.closest('[data-code-box]');
+      const pre = wrapper ? wrapper.querySelector('pre code') : null;
+      if (!pre) return;
+      const text = pre.textContent || '';
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showCopyToast('Kode berhasil disalin ke clipboard!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showCopyToast('Kode berhasil disalin ke clipboard!');
+        } catch (e) {
+          showCopyToast('Salin manual dengan Ctrl+C / Cmd+C.');
+        }
+        document.body.removeChild(ta);
+      }
+    }
+
+    function codeBlock(label, lang, rawCode) {
+      const boxId = Math.random().toString(36).slice(2, 8);
+      return `
+        <div data-code-box="${boxId}" class="my-3 rounded-xl overflow-hidden border border-slate-700/80 bg-navy-950 text-slate-100 shadow-sm">
+          <div class="flex items-center justify-between px-3.5 py-2 bg-navy-900 border-b border-slate-800 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono uppercase text-[11px]">${escapeHtml(lang)}</span>
+              <span class="font-mono text-slate-300">${escapeHtml(label)}</span>
+            </div>
+            <button
+              type="button"
+              onclick="copyCodeBlock(this)"
+              class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+            >
+              Salin Kode
+            </button>
+          </div>
+          <pre class="p-4 overflow-x-auto text-xs leading-relaxed font-mono text-slate-100"><code>${escapeHtml(rawCode)}</code></pre>
+        </div>
+      `;
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    // =========================================================================
+    // KONTEN PER TAB
+    // =========================================================================
+    function renderCover() {
+      const objectives = [
+        'Memahami arsitektur MVC dan Eloquent ORM pada Laravel 11 untuk aplikasi e-commerce / toko online.',
+        'Merancang relasi antar-tabel pada toko online: kategori, produk, users (pelanggan/admin), pesanan, dan detail_pesanan.',
+        'Membuat Model Eloquent, relasi hasMany() / belongsTo(), serta Eager Loading with().',
+        'Mengimplementasikan CRUD produk, validasi input, serta pemotongan stok yang aman menggunakan DB::transaction().',
+        'Mengatur akses rute menggunakan middleware di Laravel 11 (bootstrap/app.php & routes/web.php) untuk Admin dan Pelanggan.',
+        'Membangun tampilan Blade interaktif lengkap dengan filter cepat kategori/stok dan simulasi keranjang belanja.',
+      ];
+
+      return `
+        <div class="rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-cyan-900 text-white p-6 sm:p-10 shadow-lg border border-cyan-500/30">
+          <div class="inline-block px-3 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-4">
+            Modul Praktikum Interaktif • Studi Kasus Toko Online • Laravel 11
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight mb-3">
+            Membangun Aplikasi Toko Online Menggunakan Laravel 11 Eloquent ORM
+          </h2>
+          <p class="text-slate-200 text-sm sm:text-base max-w-3xl mb-6">
+            Modul praktikum untuk siswa kelas XII PPLG SMK Bhakti Persada Patebon Kendal dengan pendekatan <strong>TPACK</strong> dan <strong>Deep Learning</strong> (<em>Pahami → Amati → Praktikkan → Uji → Kembangkan</em>).
+          </p>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Sekolah</div>
+              <div class="font-bold text-sm mt-0.5">SMK Bhakti Persada Patebon Kendal</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Program Keahlian</div>
+              <div class="font-bold text-sm mt-0.5">Pengembangan Perangkat Lunak &amp; Gim (PPLG)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Mata Pelajaran</div>
+              <div class="font-bold text-sm mt-0.5">Pemrograman Web (Laravel 11)</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Pengajar</div>
+              <div class="font-bold text-sm mt-0.5">Slamet Joyo, M.S.T., Gr.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mb-3">Tujuan Pembelajaran</h3>
+            <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+              ${objectives.map((obj, idx) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-bold text-xs flex items-center justify-center mt-0.5">${idx + 1}</span>
+                  <span>${obj}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Teknologi &amp; Prasyarat</h3>
+            <ul class="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <li><strong>Framework:</strong> Laravel 11 (PHP 8.2+)</li>
+              <li><strong>Database:</strong> MySQL / MariaDB (phpMyAdmin)</li>
+              <li><strong>ORM &amp; View:</strong> Eloquent ORM, Blade, Bootstrap 5 / Tailwind &amp; Alpine.js</li>
+              <li><strong>Editor:</strong> Visual Studio Code</li>
+              <li><strong>Catatan:</strong> Sesuaikan nama kolom tabel jika struktur database lokal Anda memiliki perbedaan penamaan.</li>
+            </ul>
+            <button
+              type="button"
+              onclick="renderTab('bab1')"
+              class="w-full py-2.5 px-4 rounded-xl bg-navy-900 dark:bg-cyan-600 hover:bg-navy-800 dark:hover:bg-cyan-500 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Mulai Belajar BAB 1 →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab1() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Pahami &amp; Amati</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 1 — Pengenalan Studi Kasus Toko Online</h2>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">Permasalahan Toko Konvensional</h3>
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Pencatatan stok barang, harga, kategori, dan pesanan pelanggan secara manual rawan selisih stok serta menyulitkan pelanggan melihat katalog dan riwayat belanja.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">Alur Kerja Admin &amp; Pelanggan</h3>
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong>Admin</strong> mengelola kategori, produk, harga, dan stok melalui CRUD. <strong>Pelanggan</strong> menelusuri katalog, menyaring produk berdasarkan kategori/ketersediaan stok, menambah item ke keranjang, dan melakukan checkout.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">Peran Eloquent ORM</h3>
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Eloquent memudahkan relasi seperti <code>Produk-&gt;kategori</code>, <code>Pesanan-&gt;user</code>, dan <code>Pesanan-&gt;detailPesanan</code>, serta menjaga konsistensi stok saat checkout.
+              </p>
+            </div>
+          </div>
+
+          <!-- Preview Katalog & Keranjang Interaktif -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-cyan-500/30 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">Preview Visual Katalog Toko Online</span>
+                <h3 class="text-base font-bold text-navy-900 dark:text-white mt-1">Filter Kategori &amp; Simulasi Keranjang Belanja</h3>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="toko-filter-buttons">
+                <button type="button" data-cat="all" onclick="setTokoFilter('all')" class="toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white cursor-pointer">Semua</button>
+                <button type="button" data-cat="Elektronik" onclick="setTokoFilter('Elektronik')" class="toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">Elektronik</button>
+                <button type="button" data-cat="Aksesoris" onclick="setTokoFilter('Aksesoris')" class="toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">Aksesoris</button>
+                <button type="button" data-cat="Peralatan" onclick="setTokoFilter('Peralatan')" class="toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">Peralatan</button>
+              </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-4">
+              <div id="toko-produk-grid" class="lg:col-span-2 grid sm:grid-cols-2 gap-3"></div>
+              <div class="rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between space-y-3">
+                <div>
+                  <h4 class="font-bold text-sm text-navy-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-2 mb-2">
+                    Keranjang Belanja (<span id="toko-cart-count">0</span> item)
+                  </h4>
+                  <div id="toko-cart-items" class="space-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
+                </div>
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span>Total Belanja</span>
+                    <span id="toko-cart-total" class="text-cyan-700 dark:text-cyan-300 text-sm">Rp 0</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="checkoutTokoSample()"
+                    class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    Checkout Pesanan
+                  </button>
+                  <p id="toko-cart-status" class="text-[11px] text-cyan-700 dark:text-cyan-300"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab2() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Database &amp; Relasi</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 2 — Struktur Database Toko Online, Relasi &amp; ERD</h2>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">1. Tabel <code>kategoris</code></h3>
+              <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">id (PK), nama_kategori, slug, deskripsi, created_at, updated_at</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">2. Tabel <code>produks</code></h3>
+              <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">id (PK), kategori_id (FK -&gt; kategoris.id), nama_produk, harga, stok, deskripsi, created_at, updated_at</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">3. Tabel <code>pesanans</code></h3>
+              <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">id (PK), user_id (FK -&gt; users.id), kode_pesanan, total_bayar, status, tanggal_pesan, created_at, updated_at</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-sm text-navy-900 dark:text-cyan-300 mb-1.5">4. Tabel <code>detail_pesanans</code></h3>
+              <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">id (PK), pesanan_id (FK -&gt; pesanans.id), produk_id (FK -&gt; produks.id), jumlah, harga_satuan, subtotal</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-navy-950 text-cyan-100 font-mono text-xs overflow-x-auto border border-cyan-500/30">
+            <div class="text-cyan-400 font-bold mb-2">Diagram ERD Toko Online</div>
+            <pre class="leading-relaxed">kategoris (id, nama_kategori) ──[1:N]──► produks (id, kategori_id, nama_produk, harga, stok)
+users (id, name, email, role)    ──[1:N]──► pesanans (id, user_id, kode_pesanan, total_bayar, status)
+pesanans (id)                     ──[1:N]──► detail_pesanans (id, pesanan_id, produk_id, jumlah, harga_satuan, subtotal)
+produks (id)                      ──[1:N]──► detail_pesanans.produk_id</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab3() {
+      const kategoriModel = `<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Kategori extends Model
+{
+    use HasFactory;
+
+    protected $table = 'kategoris';
+    protected $fillable = ['nama_kategori', 'slug', 'deskripsi'];
+
+    public function produks()
+    {
+        return $this->hasMany(Produk::class, 'kategori_id', 'id');
+    }
+}`;
+
+      const produkModel = `<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Produk extends Model
+{
+    use HasFactory;
+
+    protected $table = 'produks';
+    protected $fillable = ['kategori_id', 'nama_produk', 'harga', 'stok', 'deskripsi'];
+
+    public function kategori()
+    {
+        return $this->belongsTo(Kategori::class, 'kategori_id', 'id');
+    }
+
+    public function detailPesanans()
+    {
+        return $this->hasMany(DetailPesanan::class, 'produk_id', 'id');
+    }
+}`;
+
+      const pesananModels = `<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Pesanan extends Model
+{
+    use HasFactory;
+
+    protected $table = 'pesanans';
+    protected $fillable = ['user_id', 'kode_pesanan', 'total_bayar', 'status', 'tanggal_pesan'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function details()
+    {
+        return $this->hasMany(DetailPesanan::class, 'pesanan_id', 'id');
+    }
+}
+
+class DetailPesanan extends Model
+{
+    use HasFactory;
+
+    protected $table = 'detail_pesanans';
+    protected $fillable = ['pesanan_id', 'produk_id', 'jumlah', 'harga_satuan', 'subtotal'];
+
+    public function pesanan()
+    {
+        return $this->belongsTo(Pesanan::class, 'pesanan_id', 'id');
+    }
+
+    public function produk()
+    {
+        return $this->belongsTo(Produk::class, 'produk_id', 'id');
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 3 — Membuat Model Eloquent Toko Online</h2>
+          <p class="text-xs font-mono text-emerald-700 dark:text-emerald-300">
+            Terminal: php artisan make:model Kategori &amp;&amp; php artisan make:model Produk &amp;&amp; php artisan make:model Pesanan &amp;&amp; php artisan make:model DetailPesanan
+          </p>
+          ${codeBlock('app/Models/Kategori.php', 'php', kategoriModel)}
+          ${codeBlock('app/Models/Produk.php', 'php', produkModel)}
+          ${codeBlock('app/Models/Pesanan.php & DetailPesanan.php', 'php', pesananModels)}
+        </div>
+      `;
+    }
+
+    function renderBab4() {
+      const txCode = `<?php
+
+use App\\Models\\Pesanan;
+use App\\Models\\Produk;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Str;
+
+// Contoh transaksi checkout aman: membuat pesanan, detail pesanan, dan mengurangi stok produk
+$pesanan = DB::transaction(function () use ($userId, $items) {
+    $totalBayar = 0;
+
+    $order = Pesanan::create([
+        'user_id'       => $userId,
+        'kode_pesanan'  => 'INV-' . strtoupper(Str::random(8)),
+        'total_bayar'   => 0,
+        'status'        => 'menunggu_pembayaran',
+        'tanggal_pesan' => now()->toDateString(),
+    ]);
+
+    foreach ($items as $item) {
+        $produk = Produk::lockForUpdate()->findOrFail($item['produk_id']);
+        if ($produk->stok < $item['jumlah']) {
+            throw new \\RuntimeException("Stok {$produk->nama_produk} tidak mencukupi.");
+        }
+
+        $subtotal = $produk->harga * $item['jumlah'];
+        $totalBayar += $subtotal;
+
+        $order->details()->create([
+            'produk_id'    => $produk->id,
+            'jumlah'       => $item['jumlah'],
+            'harga_satuan' => $produk->harga,
+            'subtotal'     => $subtotal,
+        ]);
+
+        $produk->decrement('stok', $item['jumlah']);
+    }
+
+    $order->update(['total_bayar' => $totalBayar]);
+    return $order->load('details.produk');
+});`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 4 — Relasi Eloquent, Eager Loading &amp; DB::transaction()</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Pada toko online, proses checkout melibatkan penulisan ke beberapa tabel sekaligus (<code>pesanans</code>, <code>detail_pesanans</code>, dan pengurangan <code>stok</code> pada <code>produks</code>). Membungkusnya dalam <code>DB::transaction()</code> memastikan jika salah satu langkah gagal, seluruh perubahan dibatalkan otomatis (<em>rollback</em>).
+          </p>
+          ${codeBlock('Transaksi Checkout & Pengurangan Stok dengan Eloquent', 'php', txCode)}
+        </div>
+      `;
+    }
+
+    function renderBab5() {
+      const produkController = `<?php
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\Kategori;
+use App\\Models\\Produk;
+use Illuminate\\Http\\Request;
+
+class ProdukController extends Controller
+{
+    public function index(Request $request)
+    {
+        $kategoris = Kategori::orderBy('nama_kategori')->get();
+
+        $produks = Produk::with('kategori')
+            ->when($request->filled('kategori_id'), function ($q) use ($request) {
+                $q->where('kategori_id', $request->kategori_id);
+            })
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $q->where('nama_produk', 'like', '%' . $request->cari . '%');
+            })
+            ->orderBy('nama_produk')
+            ->get();
+
+        return view('admin.produk.index', compact('produks', 'kategoris'));
+    }
+
+    public function create()
+    {
+        $kategoris = Kategori::orderBy('nama_kategori')->get();
+        return view('admin.produk.create', compact('kategoris'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'kategori_id' => 'required|exists:kategoris,id',
+            'nama_produk' => 'required|string|max:150',
+            'harga'       => 'required|numeric|min:0',
+            'stok'        => 'required|integer|min:0',
+            'deskripsi'   => 'nullable|string',
+        ]);
+
+        Produk::create($validated);
+
+        return redirect()->route('admin.produk.index')
+            ->with('success', 'Produk berhasil ditambahkan.');
+    }
+
+    public function edit($id)
+    {
+        $produk = Produk::findOrFail($id);
+        $kategoris = Kategori::orderBy('nama_kategori')->get();
+        return view('admin.produk.edit', compact('produk', 'kategoris'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $produk = Produk::findOrFail($id);
+
+        $validated = $request->validate([
+            'kategori_id' => 'required|exists:kategoris,id',
+            'nama_produk' => 'required|string|max:150',
+            'harga'       => 'required|numeric|min:0',
+            'stok'        => 'required|integer|min:0',
+            'deskripsi'   => 'nullable|string',
+        ]);
+
+        $produk->update($validated);
+
+        return redirect()->route('admin.produk.index')
+            ->with('success', 'Produk berhasil diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        $produk = Produk::findOrFail($id);
+        $produk->delete();
+
+        return redirect()->route('admin.produk.index')
+            ->with('success', 'Produk berhasil dihapus.');
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 5 — Membuat ProdukController (CRUD Lengkap)</h2>
+          <p class="text-xs font-mono text-emerald-700 dark:text-emerald-300">Terminal: php artisan make:controller ProdukController</p>
+          ${codeBlock('app/Http/Controllers/ProdukController.php', 'php', produkController)}
+        </div>
+      `;
+    }
+
+    function renderBab6() {
+      const roleMiddlewareCode = `<?php
+// app/Http/Middleware/RoleMiddleware.php
+
+namespace App\\Http\\Middleware;
+
+use Closure;
+use Illuminate\\Http\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
+
+class RoleMiddleware
+{
+    // Menerima 1 atau lebih peran lewat parameter middleware, misal: middleware('role:admin')
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        if (!auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        $userRole = strtolower((string) (auth()->user()->role ?? ''));
+        $allowedRoles = array_map(fn ($r) => strtolower(trim($r)), $roles);
+
+        if (!in_array($userRole, $allowedRoles, true)) {
+            abort(403, 'Akses ditolak: peran akun tidak diizinkan untuk halaman ini.');
+        }
+
+        return $next($request);
+    }
+}`;
+
+      const bootstrapAliasCode = `<?php
+// bootstrap/app.php (Laravel 11)
+
+use App\\Http\\Middleware\\RoleMiddleware;
+use Illuminate\\Foundation\\Application;
+use Illuminate\\Foundation\\Configuration\\Exceptions;
+use Illuminate\\Foundation\\Configuration\\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias([
+            'role' => RoleMiddleware::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        //
+    })->create();`;
+
+      const webRoutes = `<?php
+// routes/web.php (Laravel 11)
+
+use App\\Http\\Controllers\\PesananPelangganController;
+use App\\Http\\Controllers\\ProdukController;
+use Illuminate\\Support\\Facades\\Route;
+
+// Hanya role admin yang boleh mengakses manajemen CRUD produk
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('produk', ProdukController::class)->except(['show']);
+    });
+
+// Role pelanggan (atau admin bila ingin menguji) untuk checkout & riwayat pesanan
+Route::middleware(['auth', 'role:pelanggan,admin'])
+    ->prefix('toko')
+    ->name('toko.')
+    ->group(function () {
+        Route::get('/pesanan-saya', [PesananPelangganController::class, 'index'])->name('pesanan.index');
+        Route::post('/checkout', [PesananPelangganController::class, 'store'])->name('checkout.store');
+    });`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 6 — Route::resource() &amp; 1 Role Middleware di Laravel 11</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Daripada membuat banyak file middleware terpisah untuk tiap peran, cukup buat <strong>1 file <code>RoleMiddleware</code></strong> dengan parameter variadic <code>string ...$roles</code> sehingga bisa dipakai berulang seperti <code>role:admin</code> atau <code>role:pelanggan,admin</code>.
+          </p>
+          ${codeBlock('app/Http/Middleware/RoleMiddleware.php', 'php', roleMiddlewareCode)}
+          ${codeBlock('bootstrap/app.php (Registrasi Alias role)', 'php', bootstrapAliasCode)}
+          ${codeBlock('routes/web.php', 'php', webRoutes)}
+        </div>
+      `;
+    }
+
+    function renderBab7() {
+      const offlineAlpineSetup = `{{-- 1. Letakkan file alpine.min.js di folder: public/js/alpine.min.js --}}
+{{-- 2. Panggil di layout utama: resources/views/layouts/app.blade.php --}}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toko Online Laravel 11</title>
+    {{-- Memuat Alpine.js secara offline dari folder public/js/alpine.min.js --}}
+    <script defer src="{{ asset('js/alpine.min.js') }}"><\/script>
+</head>
+<body>
+    @yield('content')
+</body>
+</html>`;
+
+      const bladeIndex = `{{-- resources/views/admin/produk/index.blade.php --}}
+@extends('layouts.app')
+
+@section('content')
+<div class="container py-4" x-data="{ stokFilter: 'all' }">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Manajemen Produk Toko</h4>
+        <a href="{{ route('admin.produk.create') }}" class="btn btn-primary btn-sm">+ Tambah Produk</a>
+    </div>
+
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    <div class="d-flex gap-2 mb-3">
+        <button type="button" @click="stokFilter = 'all'" class="btn btn-sm btn-outline-secondary">Semua Stok</button>
+        <button type="button" @click="stokFilter = 'tersedia'" class="btn btn-sm btn-outline-success">Stok Tersedia (&gt; 0)</button>
+        <button type="button" @click="stokFilter = 'habis'" class="btn btn-sm btn-outline-danger">Stok Habis (0)</button>
+    </div>
+
+    <table class="table table-bordered align-middle">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Nama Produk</th>
+                <th>Kategori</th>
+                <th>Harga</th>
+                <th>Stok</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($produks as $produk)
+                <tr x-show="stokFilter === 'all' || (stokFilter === 'tersedia' && {{ $produk->stok }} > 0) || (stokFilter === 'habis' && {{ $produk->stok }} === 0)">
+                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $produk->nama_produk }}</td>
+                    <td>{{ optional($produk->kategori)->nama_kategori ?? '-' }}</td>
+                    <td>Rp {{ number_format($produk->harga, 0, ',', '.') }}</td>
+                    <td>{{ $produk->stok }}</td>
+                    <td class="d-flex gap-1">
+                        <a href="{{ route('admin.produk.edit', $produk->id) }}" class="btn btn-warning btn-sm">Edit</a>
+                        <form action="{{ route('admin.produk.destroy', $produk->id) }}" method="POST" onsubmit="return confirm('Hapus produk ini?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="text-center">Belum ada data produk.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+@endsection`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 7 — View Blade Katalog/Admin &amp; Filter Cepat Alpine.js (Offline)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Agar filter <code>x-data</code>, <code>@click</code>, dan <code>x-show</code> tetap berjalan tanpa koneksi internet di laboratorium sekolah, simpan berkas <code>alpine.min.js</code> ke dalam folder <code>public/js/alpine.min.js</code> lalu panggil melalui helper <code>asset('js/alpine.min.js')</code>.
+          </p>
+          ${codeBlock('Struktur Folder & Layout Offline (public/js/alpine.min.js)', 'blade', offlineAlpineSetup)}
+          ${codeBlock('resources/views/admin/produk/index.blade.php', 'blade', bladeIndex)}
+        </div>
+      `;
+    }
+
+    function renderBab8() {
+      const riwayatQuery = `<?php
+// Mengambil riwayat pesanan milik pelanggan yang sedang login beserta detail & produknya
+$pesanans = Pesanan::with(['details.produk'])
+    ->where('user_id', auth()->id())
+    ->orderBy('created_at', 'desc')
+    ->get();`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 8 — Keranjang / Checkout Pelanggan &amp; Riwayat Pesanan</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Pelanggan hanya boleh melihat pesanan miliknya sendiri melalui <code>where('user_id', auth()-&gt;id())</code> serta memuat rincian item secara efisien lewat <code>with(['details.produk'])</code>.
+          </p>
+          ${codeBlock('Query Riwayat Pesanan Pelanggan', 'php', riwayatQuery)}
+        </div>
+      `;
+    }
+
+    function renderBab9() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 9 — Panduan Pengujian &amp; Troubleshooting</h2>
+          <ul class="list-disc pl-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+            <li><strong>Uji CRUD Produk:</strong> Pastikan tambah, edit, dan hapus produk memperbarui tabel <code>produks</code> serta menampilkan pesan sukses.</li>
+            <li><strong>Uji Pembatasan Role:</strong> Pastikan akun non-admin mendapat respons 403 saat mengakses route <code>/admin/produk</code>.</li>
+            <li><strong>Uji Stok Minus:</strong> Pastikan checkout menolak pembelian jika jumlah melebihi stok produk yang tersedia.</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    function renderBab10() {
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 10 — Tantangan Pengembangan Mandiri &amp; Kesimpulan</h2>
+          <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+            <li>Tambahkan fitur upload foto produk dengan validasi mime &amp; ukuran file serta storage link.</li>
+            <li>Tambahkan fitur ubah status pesanan oleh admin (menunggu pembayaran, diproses, dikirim, selesai).</li>
+            <li>Tambahkan rekap omzet penjualan per periode pada halaman admin.</li>
+          </ul>
+          <p class="text-sm text-slate-700 dark:text-slate-300 pt-2">
+            <strong>Kesimpulan:</strong> Studi kasus toko online memperkuat pemahaman siswa tentang relasi Eloquent antar-tabel, validasi, otorisasi middleware Laravel 11, dan transaksi database yang aman.
+          </p>
+        </div>
+      `;
+    }
+
+    const TAB_RENDERERS = {
+      cover: renderCover,
+      bab1: renderBab1,
+      bab2: renderBab2,
+      bab3: renderBab3,
+      bab4: renderBab4,
+      bab5: renderBab5,
+      bab6: renderBab6,
+      bab7: renderBab7,
+      bab8: renderBab8,
+      bab9: renderBab9,
+      bab10: renderBab10,
+    };
+
+    // =========================================================================
+    // INTERAKSI PREVIEW KATALOG & KERANJANG (BAB 1)
+    // =========================================================================
+    const TOKO_KATALOG = [
+      { id: 1, nama: 'Keyboard Mechanical RGB', kategori: 'Elektronik', harga: 425000, stok: 8 },
+      { id: 2, nama: 'Mouse Wireless Ergonomis', kategori: 'Elektronik', harga: 165000, stok: 12 },
+      { id: 3, nama: 'Deskmat Anti-Slip XL', kategori: 'Aksesoris', harga: 85000, stok: 15 },
+      { id: 4, nama: 'Stand Laptop Aluminium', kategori: 'Peralatan', harga: 195000, stok: 5 },
+    ];
+
+    let tokoCatFilter = 'all';
+    let tokoCart = [];
+
+    function setTokoFilter(cat) {
+      tokoCatFilter = cat;
+      document.querySelectorAll('.toko-cat-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active
+          ? 'toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white cursor-pointer'
+          : 'toko-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer';
+      });
+      renderTokoCatalog();
+    }
+
+    function renderTokoCatalog() {
+      const grid = document.getElementById('toko-produk-grid');
+      if (!grid) return;
+
+      const list = TOKO_KATALOG.filter((p) => tokoCatFilter === 'all' || p.kategori === tokoCatFilter);
+      grid.innerHTML = list.map((p) => `
+        <div class="p-3.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">${escapeHtml(p.kategori)}</span>
+            <h4 class="font-bold text-sm text-navy-900 dark:text-white mt-1">${escapeHtml(p.nama)}</h4>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Stok tersedia: <strong>${p.stok}</strong></div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span class="font-extrabold text-xs text-navy-900 dark:text-cyan-300">${formatRupiah(p.harga)}</span>
+            <button
+              type="button"
+              onclick="addToTokoCart(${p.id})"
+              ${p.stok <= 0 ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-[11px] font-semibold transition cursor-pointer"
+            >
+              + Keranjang
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToTokoCart(prodId) {
+      const prod = TOKO_KATALOG.find((p) => p.id === prodId);
+      const statusEl = document.getElementById('toko-cart-status');
+      if (!prod || prod.stok <= 0) return;
+
+      const existing = tokoCart.find((c) => c.id === prodId);
+      const currentQty = existing ? existing.qty : 0;
+      if (currentQty + 1 > prod.stok) {
+        if (statusEl) statusEl.textContent = `Stok ${prod.nama} hanya tersisa ${prod.stok}.`;
+        return;
+      }
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        tokoCart.push({ id: prod.id, nama: prod.nama, harga: prod.harga, qty: 1 });
+      }
+      if (statusEl) statusEl.textContent = '';
+      renderTokoCart();
+    }
+
+    function renderTokoCart() {
+      const itemsEl = document.getElementById('toko-cart-items');
+      const countEl = document.getElementById('toko-cart-count');
+      const totalEl = document.getElementById('toko-cart-total');
+      if (!itemsEl) return;
+
+      const totalQty = tokoCart.reduce((acc, item) => acc + item.qty, 0);
+      const totalPrice = tokoCart.reduce((acc, item) => acc + item.qty * item.harga, 0);
+
+      if (countEl) countEl.textContent = String(totalQty);
+      if (totalEl) totalEl.textContent = formatRupiah(totalPrice);
+
+      if (!tokoCart.length) {
+        itemsEl.innerHTML = '<p class="text-slate-400 italic">Keranjang masih kosong.</p>';
+        return;
+      }
+
+      itemsEl.innerHTML = tokoCart.map((item) => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="font-semibold text-navy-900 dark:text-white">${escapeHtml(item.nama)}</div>
+            <div class="text-[11px] text-slate-500">${item.qty} × ${formatRupiah(item.harga)}</div>
+          </div>
+          <span class="font-bold text-cyan-700 dark:text-cyan-300">${formatRupiah(item.qty * item.harga)}</span>
+        </div>
+      `).join('');
+    }
+
+    function checkoutTokoSample() {
+      const statusEl = document.getElementById('toko-cart-status');
+      if (!tokoCart.length) {
+        if (statusEl) statusEl.textContent = 'Pilih minimal 1 produk sebelum checkout.';
+        return;
+      }
+
+      tokoCart.forEach((item) => {
+        const prod = TOKO_KATALOG.find((p) => p.id === item.id);
+        if (prod) {
+          prod.stok = Math.max(0, prod.stok - item.qty);
+        }
+      });
+
+      const totalBayar = tokoCart.reduce((acc, item) => acc + item.qty * item.harga, 0);
+      tokoCart = [];
+      renderTokoCatalog();
+      renderTokoCart();
+      if (statusEl) {
+        statusEl.textContent = `Pesanan berhasil dibuat (${formatRupiah(totalBayar)}) & stok produk diperbarui.`;
+      }
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB, PROGRES & TEMA
+    // =========================================================================
+    function renderTabNav() {
+      const navList = document.getElementById('tab-nav-list');
+      if (!navList) return;
+
+      navList.innerHTML = TABS.map((tab) => {
+        const isActive = tab.id === activeTab;
+        const cls = isActive
+          ? 'bg-cyan-500 text-navy-950 font-bold shadow-sm'
+          : 'bg-navy-800/80 text-slate-300 hover:bg-navy-800 hover:text-white font-medium';
+        return `
+          <button
+            type="button"
+            onclick="renderTab('${tab.id}')"
+            class="shrink-0 px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${cls}"
+          >
+            ${escapeHtml(tab.short)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTab(tabId) {
+      const validTab = TABS.some((t) => t.id === tabId) ? tabId : 'cover';
+      activeTab = validTab;
+      renderTabNav();
+
+      const contentEl = document.getElementById('tab-content');
+      if (!contentEl) return;
+
+      const renderer = TAB_RENDERERS[validTab] || renderCover;
+      try {
+        contentEl.innerHTML = renderer();
+        if (validTab === 'bab1') {
+          renderTokoCatalog();
+          renderTokoCart();
+        }
+      } catch (err) {
+        contentEl.innerHTML = `
+          <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-6 text-rose-800 dark:text-rose-200">
+            <h3 class="font-bold text-base mb-1">Terjadi kesalahan saat merender tab</h3>
+            <p class="text-sm">${escapeHtml(err && err.message ? err.message : 'Kesalahan tak terduga')}</p>
+          </div>
+        `;
+      }
+
+      const idx = TABS.findIndex((t) => t.id === validTab);
+      const prevBtn = document.getElementById('prev-tab-btn');
+      const nextBtn = document.getElementById('next-tab-btn');
+      const progressLabel = document.getElementById('tab-progress-label');
+      const progressBar = document.getElementById('tab-progress-bar');
+
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= TABS.length - 1;
+      if (progressLabel) {
+        progressLabel.textContent = `Tab ${idx + 1} dari ${TABS.length} — ${TABS[idx] ? TABS[idx].title : ''}`;
+      }
+      if (progressBar) {
+        const pct = Math.max(8, Math.round(((idx + 1) / TABS.length) * 100));
+        progressBar.style.width = `${pct}%`;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function navigateTab(delta) {
+      const idx = TABS.findIndex((t) => t.id === activeTab);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < TABS.length) {
+        renderTab(TABS[nextIdx].id);
+      }
+    }
+
+    function applyTheme(isDark) {
+      const htmlEl = document.documentElement;
+      if (isDark) {
+        htmlEl.classList.add('dark');
+      } else {
+        htmlEl.classList.remove('dark');
+      }
+      try {
+        localStorage.setItem('toko_modul_theme', isDark ? 'dark' : 'light');
+      } catch (e) {
+        // Abaikan jika storage tidak tersedia
+      }
+    }
+
+    function toggleTheme() {
+      const currentlyDark = document.documentElement.classList.contains('dark');
+      applyTheme(!currentlyDark);
+    }
+
+    function initApp() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('toko_modul_theme');
+      } catch (e) {
+        saved = null;
+      }
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+      renderTab('cover');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
