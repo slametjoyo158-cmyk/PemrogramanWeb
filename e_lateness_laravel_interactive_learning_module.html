@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laravel Route CRUD — Studi Kasus E-Lateness</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- Memuat Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        laravel: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(15, 23, 42, 0.06)',
+                        'card': '0 4px 20px -4px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04)',
+                        'glow-rose': '0 10px 25px -5px rgba(225, 29, 72, 0.25)',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Kustomisasi scrollbar, latar belakang, dan blok kode */
+        body {
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(244, 63, 94, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.05) 0px, transparent 50%);
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.84rem;
+            line-height: 1.65;
+        }
+        @keyframes tabFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .tab-panel:not(.hidden) {
+            animation: tabFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-rose-100 selection:text-rose-900 min-h-screen flex flex-col">
+
+    <!-- Navbar Atas -->
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/80 supports-[backdrop-filter]:bg-white/75">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="mobile-menu-btn" class="lg:hidden p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition" aria-label="Buka Navigasi">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-700 text-white flex items-center justify-center shadow-glow-rose shrink-0">
+                        <i data-lucide="route" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="font-extrabold text-slate-900 tracking-tight block leading-tight truncate text-sm sm:text-base">Laravel E-Lateness</span>
+                        <span class="text-[11px] font-semibold text-rose-600 tracking-wide block truncate">Route GET, POST, PUT, DELETE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indikator Progres Belajar -->
+            <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+                <div class="hidden sm:flex flex-col items-end">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Progres Belajar</span>
+                    <span id="progress-text" class="text-xs font-bold text-slate-800">0 / 9 Bagian Selesai</span>
+                </div>
+                <div class="w-24 sm:w-36 h-2.5 bg-slate-200/80 rounded-full overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-rose-500 to-rose-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi Toast (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Kontainer Utama -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex-1">
+        <div class="flex flex-col lg:flex-row gap-7 items-start">
+
+            <!-- Sidebar Navigasi (Desktop Sticky / Mobile Drawer) -->
+            <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-white/95 backdrop-blur-xl border-r border-slate-200 transform -translate-x-full transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-auto lg:w-64 lg:shrink-0 lg:rounded-3xl lg:border lg:border-slate-200/80 lg:p-4 lg:sticky lg:top-24 shadow-2xl lg:shadow-card">
+                <div class="flex items-center justify-between p-4 border-b border-slate-100 lg:hidden">
+                    <span class="font-bold text-slate-900 text-sm">Daftar Tab Materi</span>
+                    <button id="close-menu-btn" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup Navigasi">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="hidden lg:flex items-center justify-between px-2 pb-3 mb-2 border-b border-slate-100">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Modul Pembelajaran</span>
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-rose-500"></i>
+                </div>
+
+                <div role="tablist" aria-label="Navigasi Tab Materi Laravel" id="nav-list" class="p-3 lg:p-0 space-y-1 max-h-[calc(100vh-11rem)] overflow-y-auto">
+                    <!-- Diisi secara dinamis melalui JavaScript -->
+                </div>
+            </aside>
+
+            <!-- Backdrop Mobile -->
+            <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+            <!-- Konten Utama -->
+            <main class="flex-1 min-w-0 w-full space-y-6">
+
+                <!-- Hero Banner -->
+                <section class="bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950 text-white rounded-3xl p-6 sm:p-8 shadow-soft relative overflow-hidden border border-slate-800/80">
+                    <!-- Dekorasi Cahaya Latar -->
+                    <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-rose-500/15 blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 left-1/3 w-64 h-64 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10 max-w-3xl">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 text-rose-200 text-xs font-semibold mb-3.5">
+                            <i data-lucide="graduation-cap" class="w-4 h-4 text-rose-400"></i>
+                            <span>Modul Praktik Interaktif Laravel • Mode Tab</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-2">
+                            Route GET, POST, PUT, dan DELETE
+                        </h1>
+                        <p class="text-sm sm:text-lg font-semibold text-rose-300 mb-3">
+                            Studi Kasus: Sistem Informasi Keterlambatan Siswa (E-Lateness)
+                        </p>
+                        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-5 max-w-2xl">
+                            Materi ini dirancang untuk pembelajaran praktik Laravel dengan pendekatan studi kasus. Pilih tab pada menu atau bilah navigasi untuk berpindah antar bagian materi dan simulasi CRUD secara langsung.
+                        </p>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300 pt-4 border-t border-white/10">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-300">
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="font-medium text-slate-200">Jawad El Achhab – Full-Stack Developer</span>
+                            </div>
+                            <span class="hidden sm:inline text-slate-600">•</span>
+                            <a href="https://elachhabjawad.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-rose-300 hover:text-rose-200 font-medium transition">
+                                <span>elachhabjawad.com</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bilah Tab Horizontal Cepat -->
+                <div class="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200/80 p-1.5 shadow-xs">
+                    <div role="tablist" aria-label="Tab Cepat" id="quick-tab-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <!-- Diisi secara dinamis melalui JavaScript -->
+                    </div>
+                </div>
+
+                <!-- 1. Tujuan Pembelajaran -->
+                <section id="sec-1" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">1</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Pendahuluan</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Tujuan Pembelajaran</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-1')" id="btn-complete-sec-1" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+                    <p class="text-slate-600 text-sm sm:text-base mb-5">Setelah mempelajari materi ini, peserta didik diharapkan mampu:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-200 transition">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                            <span class="text-sm font-medium text-slate-700 leading-relaxed">Memahami konsep Route pada Laravel.</span>
+                        </div>
+                        <div class="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-200 transition">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                            <span class="text-sm font-medium text-slate-700 leading-relaxed">Membedakan fungsi Route GET, POST, PUT, dan DELETE.</span>
+                        </div>
+                        <div class="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-200 transition">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                            <span class="text-sm font-medium text-slate-700 leading-relaxed">Membuat route untuk mengelola data keterlambatan siswa.</span>
+                        </div>
+                        <div class="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-200 transition">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+                            <span class="text-sm font-medium text-slate-700 leading-relaxed">Menghubungkan Route dengan Controller.</span>
+                        </div>
+                        <div class="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-200 transition md:col-span-2">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+                            <span class="text-sm font-medium text-slate-700 leading-relaxed">Mengimplementasikan proses CRUD sederhana pada Laravel.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Mengenal Route pada Laravel -->
+                <section id="sec-2" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">2</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Dasar Routing</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Mengenal Route pada Laravel</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-2')" id="btn-complete-sec-2" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+                        <strong class="text-slate-900">Route</strong> adalah mekanisme yang digunakan Laravel untuk menentukan alamat URL dan tindakan yang harus dijalankan ketika pengguna mengakses alamat tersebut.
+                    </p>
+
+                    <div class="mb-6 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                                <span class="ml-2 font-mono text-xs text-slate-400">routes/web.php</span>
+                            </div>
+                            <button onclick="copyCode('code-route-basic')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Salin</span>
+                            </button>
+                        </div>
+                        <div class="p-4 overflow-x-auto text-slate-100">
+                            <pre><code id="code-route-basic">Route::get('/keterlambatan', function () {
+    return 'Halaman Data Keterlambatan';
+});</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+                        <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80 flex flex-col justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-800 mb-3">Ketika pengguna membuka:</p>
+                                <div class="font-mono text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 mb-4 flex items-center justify-between gap-2 shadow-2xs">
+                                    <span class="truncate">http://localhost:8000/keterlambatan</span>
+                                    <button onclick="simulateBrowserVisit('/keterlambatan', 'Halaman Data Keterlambatan')" class="shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-sans font-semibold transition">
+                                        Coba Akses
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Laravel akan menjalankan kode di dalam <code class="font-mono bg-slate-200/80 px-1.5 py-0.5 rounded text-slate-800">function</code> dan menampilkan teks pada browser.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80">
+                            <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <i data-lucide="folder-tree" class="w-4 h-4 text-rose-600"></i>
+                                <span>Lokasi file Route</span>
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mb-3">Pada Laravel, route web biasanya ditulis pada:</p>
+                            <div class="bg-slate-950 text-slate-200 font-mono text-xs sm:text-sm rounded-xl p-4 space-y-1 border border-slate-800">
+                                <div class="text-amber-300 font-semibold">routes/</div>
+                                <div class="pl-4 text-emerald-400 font-semibold">├── web.php  <span class="text-slate-400 font-normal text-xs">// Digunakan pada materi ini</span></div>
+                                <div class="pl-4 text-slate-500">└── api.php</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Browser Preview Box -->
+                    <div id="mini-browser-output" class="hidden mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                        <div class="flex items-center justify-between text-xs text-emerald-800 font-semibold mb-2">
+                            <span class="flex items-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5"></i> Simulasi Respons Browser</span>
+                            <span class="font-mono bg-emerald-200/80 px-2.5 py-0.5 rounded-full">200 OK</span>
+                        </div>
+                        <div id="mini-browser-text" class="font-mono text-sm text-slate-900 bg-white rounded-xl p-3.5 border border-emerald-100 shadow-2xs"></div>
+                    </div>
+                </section>
+
+                <!-- 3. Empat HTTP Method dalam Laravel -->
+                <section id="sec-3" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">3</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">HTTP Verbs</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Empat HTTP Method dalam Laravel</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-3')" id="btn-complete-sec-3" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- GET -->
+                        <div class="p-5 rounded-2xl border border-sky-200/90 bg-gradient-to-br from-sky-50/80 to-white hover:border-sky-300 hover:shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="px-3 py-1 rounded-lg bg-sky-600 text-white font-mono text-xs font-bold shadow-2xs">GET</span>
+                                <span class="text-xs font-bold text-sky-700 bg-sky-100/80 px-2.5 py-0.5 rounded-full">READ / Lihat</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 mb-1.5">Mengambil atau menampilkan data</h3>
+                            <p class="text-xs sm:text-sm text-slate-600"><strong class="text-slate-800">Contoh:</strong> Melihat daftar siswa yang terlambat.</p>
+                        </div>
+
+                        <!-- POST -->
+                        <div class="p-5 rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/80 to-white hover:border-emerald-300 hover:shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-mono text-xs font-bold shadow-2xs">POST</span>
+                                <span class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">CREATE / Tambah</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 mb-1.5">Mengirim atau menambahkan data baru</h3>
+                            <p class="text-xs sm:text-sm text-slate-600"><strong class="text-slate-800">Contoh:</strong> Mencatat siswa yang terlambat.</p>
+                        </div>
+
+                        <!-- PUT -->
+                        <div class="p-5 rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/80 to-white hover:border-amber-300 hover:shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-mono text-xs font-bold shadow-2xs">PUT</span>
+                                <span class="text-xs font-bold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full">UPDATE / Ubah</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 mb-1.5">Memperbarui data yang sudah ada</h3>
+                            <p class="text-xs sm:text-sm text-slate-600"><strong class="text-slate-800">Contoh:</strong> Mengubah keterangan keterlambatan siswa.</p>
+                        </div>
+
+                        <!-- DELETE -->
+                        <div class="p-5 rounded-2xl border border-rose-200/90 bg-gradient-to-br from-rose-50/80 to-white hover:border-rose-300 hover:shadow-sm transition">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="px-3 py-1 rounded-lg bg-rose-600 text-white font-mono text-xs font-bold shadow-2xs">DELETE</span>
+                                <span class="text-xs font-bold text-rose-700 bg-rose-100/80 px-2.5 py-0.5 rounded-full">DELETE / Hapus</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 mb-1.5">Menghapus data</h3>
+                            <p class="text-xs sm:text-sm text-slate-600"><strong class="text-slate-800">Contoh:</strong> Menghapus catatan keterlambatan yang salah input.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. Studi Kasus: Sistem Keterlambatan Sekolah -->
+                <section id="sec-4" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">4</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Analisis Domain</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Studi Kasus: Sistem Keterlambatan Sekolah</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-4')" id="btn-complete-sec-4" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+                        Bayangkan sekolah memiliki aplikasi <strong class="text-slate-900">E-Lateness</strong> yang digunakan guru piket untuk mengelola catatan keterlambatan siswa. Data keterlambatan memiliki struktur sebagai berikut:
+                    </p>
+
+                    <!-- Tabel Struktur Field -->
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200/90 mb-8 shadow-2xs">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-4 font-bold">Field</th>
+                                    <th class="py-3.5 px-4 font-bold">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">id</td>
+                                    <td class="py-3 px-4 text-slate-700">ID keterlambatan</td>
+                                </tr>
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">siswa_id</td>
+                                    <td class="py-3 px-4 text-slate-700">ID siswa</td>
+                                </tr>
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">date</td>
+                                    <td class="py-3 px-4 text-slate-700">Tanggal terlambat</td>
+                                </tr>
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">time</td>
+                                    <td class="py-3 px-4 text-slate-700">Jam kedatangan</td>
+                                </tr>
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">reason</td>
+                                    <td class="py-3 px-4 text-slate-700">Alasan keterlambatan</td>
+                                </tr>
+                                <tr class="hover:bg-rose-50/30 transition">
+                                    <td class="py-3 px-4 font-mono font-semibold text-rose-600">konselor_id</td>
+                                    <td class="py-3 px-4 text-slate-700">Kode guru pencatat</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Contoh Data Awal -->
+                    <h3 class="text-base font-bold text-slate-900 mb-3">Contoh Data Awal</h3>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200/90 mb-5 shadow-2xs">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-4 font-semibold">ID</th>
+                                    <th class="py-3 px-4 font-semibold">Nama Siswa</th>
+                                    <th class="py-3 px-4 font-semibold">Tanggal</th>
+                                    <th class="py-3 px-4 font-semibold">Alasan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3 px-4 font-mono text-slate-500">1</td>
+                                    <td class="py-3 px-4 font-semibold text-slate-900">Andi</td>
+                                    <td class="py-3 px-4 text-slate-600">17-12-2026</td>
+                                    <td class="py-3 px-4 text-slate-700">Bangun kesiangan</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3 px-4 font-mono text-slate-500">2</td>
+                                    <td class="py-3 px-4 font-semibold text-slate-900">Budi</td>
+                                    <td class="py-3 px-4 text-slate-600">17-12-2026</td>
+                                    <td class="py-3 px-4 text-slate-700">Kendaraan mogok</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3 px-4 font-mono text-slate-500">3</td>
+                                    <td class="py-3 px-4 font-semibold text-slate-900">Citra</td>
+                                    <td class="py-3 px-4 text-slate-600">17-12-2026</td>
+                                    <td class="py-3 px-4 text-slate-700">Terlambat angkutan</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm font-semibold text-rose-800 bg-rose-50 border border-rose-200/80 rounded-2xl px-4 py-3.5 flex items-center gap-2.5">
+                        <i data-lucide="arrow-right-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                        <span>Sekarang kita akan membuat empat route untuk mengelola data tersebut.</span>
+                    </p>
+                </section>
+
+                <!-- 5. GET -->
+                <section id="sec-5" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-sky-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">5</span>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Praktik Route GET</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-mono text-xs font-bold">READ</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-5')" id="btn-complete-sec-5" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/80 border border-sky-200/80 mb-6">
+                        <p class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1">Permasalahan</p>
+                        <p class="text-sm text-slate-700 leading-relaxed">Guru piket ingin melihat daftar siswa yang terlambat pada hari ini. Route GET digunakan untuk mengambil atau menampilkan data tanpa mengubah isi database.</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">Route & LatenessController@index</span>
+                                <button onclick="copyCode('code-get')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-get">// Route closure sederhana
+Route::get('/keterlambatan', function () {
+    return 'Daftar Siswa Terlambat';
+});
+
+// Menggunakan Controller LatenessController
+Route::get('/keterlambatan',
+    [LatenessController::class, 'index']
+);
+
+// Controller: LatenessController.php
+public function index()
+{
+    $data = Lateness::with('siswa')
+        ->orderBy('date', 'desc')
+        ->get();
+
+    return view('lateness.index', compact('data'));
+}</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Penjelasan</h4>
+                                <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                                    <li>• <code class="font-mono text-sky-700 font-semibold">Route::get()</code> menentukan metode HTTP GET.</li>
+                                    <li>• <code class="font-mono text-sky-700 font-semibold">/keterlambatan</code> adalah URL yang diakses.</li>
+                                    <li>• <code class="font-mono text-sky-700 font-semibold">LatenessController::class</code> adalah Controller yang digunakan.</li>
+                                    <li>• <code class="font-mono text-sky-700 font-semibold">index</code> adalah method yang dijalankan.</li>
+                                    <li>• <code class="font-mono text-sky-700 font-semibold">get()</code> mengambil seluruh data yang sesuai dengan query.</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80 flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Contoh URL</h4>
+                                    <div class="font-mono text-xs sm:text-sm bg-white p-3.5 rounded-xl border border-slate-200 text-slate-800 break-all shadow-2xs">
+                                        http://localhost:8000/keterlambatan
+                                    </div>
+                                </div>
+                                <button type="button" onclick="openSandboxFromGet()" class="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-xs transition">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    <span>Uji Simulasi GET di Sandbox</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. POST -->
+                <section id="sec-6" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">6</span>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Praktik Route POST</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-xs font-bold">CREATE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-6')" id="btn-complete-sec-6" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 mb-6">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">Permasalahan</p>
+                        <p class="text-sm text-slate-700 leading-relaxed">Guru piket menemukan siswa bernama Andi terlambat dan ingin memasukkan catatan keterlambatan ke dalam sistem. Route POST digunakan untuk mengirimkan data baru ke server.</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">Route & LatenessController@store</span>
+                                <button onclick="copyCode('code-post')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-post">// Route
+Route::post('/keterlambatan',
+    [LatenessController::class, 'store']
+);
+
+// Controller
+public function store(Request $request)
+{
+    Lateness::create([
+        'siswa_id' => $request->siswa_id,
+        'date' => $request->date,
+        'time' => $request->time,
+        'reason' => $request->reason,
+        'konselor_id' => auth()->user()->kode_guru
+    ]);
+
+    return redirect('/keterlambatan')
+        ->with('success', 'Data berhasil ditambahkan');
+}</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">resources/views/lateness/create.blade.php</span>
+                                <button onclick="copyCode('code-post-blade')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-post-blade">&lt;form action="/keterlambatan" method="POST"&gt;
+    @csrf
+
+    &lt;input type="number" name="siswa_id"&gt;
+    &lt;input type="date" name="date"&gt;
+    &lt;input type="time" name="time"&gt;
+
+    &lt;input type="text" name="reason"&gt;
+
+    &lt;button type="submit"&gt;
+        Simpan Data
+    &lt;/button&gt;
+&lt;/form&gt;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Penjelasan & Catatan</h4>
+                            <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                                <li>• <code class="font-mono text-emerald-700 font-semibold">Route::post()</code> menerima pengiriman data.</li>
+                                <li>• <code class="font-mono text-emerald-700 font-semibold">@csrf</code> melindungi form dari serangan Cross-Site Request Forgery.</li>
+                                <li>• <code class="font-mono text-emerald-700 font-semibold">Request $request</code> digunakan untuk mengambil data yang dikirimkan.</li>
+                                <li>• <code class="font-mono text-emerald-700 font-semibold">create()</code> menyimpan data baru ke database.</li>
+                                <li class="pt-2 text-amber-900 bg-amber-50 border border-amber-200/80 rounded-xl p-3 font-medium"><strong>Catatan:</strong> Model <code class="font-mono">Lateness</code> harus memiliki pengaturan <code class="font-mono">$fillable</code> untuk field yang akan disimpan.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. PUT -->
+                <section id="sec-7" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center shadow-xs">7</span>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Praktik Route PUT</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-mono text-xs font-bold">UPDATE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-7')" id="btn-complete-sec-7" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200/80 mb-6">
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1">Permasalahan</p>
+                        <p class="text-sm text-slate-700 leading-relaxed">Guru piket salah memasukkan alasan keterlambatan Andi. Seharusnya "Bangun kesiangan", tetapi tertulis "Kendaraan mogok". Guru ingin memperbaiki data tersebut. Route PUT digunakan untuk memperbarui data yang sudah tersimpan.</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">Route & LatenessController@update</span>
+                                <button onclick="copyCode('code-put')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-put">// Route dengan parameter {id} (Contoh URL: /keterlambatan/1)
+Route::put('/keterlambatan/{id}',
+    [LatenessController::class, 'update']
+);
+
+// Controller
+public function update(Request $request, $id)
+{
+    $data = Lateness::findOrFail($id);
+
+    $data->update([
+        'date' => $request->date,
+        'time' => $request->time,
+        'reason' => $request->reason
+    ]);
+
+    return redirect('/keterlambatan')
+        ->with('success', 'Data berhasil diperbarui');
+}</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">resources/views/lateness/edit.blade.php</span>
+                                <button onclick="copyCode('code-put-blade')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-put-blade">&lt;form action="/keterlambatan/1" method="POST"&gt;
+    @csrf
+    @method('PUT')
+
+    &lt;input type="date" name="date"&gt;
+    &lt;input type="time" name="time"&gt;
+
+    &lt;input type="text" name="reason"&gt;
+
+    &lt;button type="submit"&gt;
+        Update Data
+    &lt;/button&gt;
+&lt;/form&gt;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50/80 rounded-2xl p-5 border border-amber-200/80">
+                            <h4 class="text-sm font-bold text-amber-950 mb-1.5 flex items-center gap-2">
+                                <i data-lucide="info" class="w-4 h-4 text-amber-700"></i>
+                                <span>Mengapa menggunakan @method('PUT')?</span>
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                HTML Form secara langsung hanya mendukung metode GET dan POST. Laravel menyediakan <strong>method spoofing</strong> melalui <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">@method('PUT')</code> agar form dapat diproses sebagai HTTP PUT. Parameter <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">{id}</code> menunjukkan ID data yang akan diperbarui.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. DELETE -->
+                <section id="sec-8" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">8</span>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Praktik Route DELETE</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-mono text-xs font-bold">DELETE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-8')" id="btn-complete-sec-8" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5 rounded-2xl bg-rose-50/80 border border-rose-200/80 mb-6">
+                        <p class="text-xs font-bold uppercase tracking-wider text-rose-800 mb-1">Permasalahan</p>
+                        <p class="text-sm text-slate-700 leading-relaxed">Guru piket menemukan catatan keterlambatan yang ternyata merupakan kesalahan input. Data tersebut harus dihapus. Route DELETE digunakan untuk menghapus data berdasarkan ID.</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">Route & LatenessController@destroy</span>
+                                <button onclick="copyCode('code-delete')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-delete">// Route
+Route::delete('/keterlambatan/{id}',
+    [LatenessController::class, 'destroy']
+);
+
+// Controller
+public function destroy($id)
+{
+    $data = Lateness::findOrFail($id);
+
+    $data->delete();
+
+    return redirect('/keterlambatan')
+        ->with('success', 'Data berhasil dihapus');
+}</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-sm">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                                <span class="font-mono text-xs text-slate-300">Form Hapus Blade</span>
+                                <button onclick="copyCode('code-delete-blade')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                            <div class="p-4 overflow-x-auto text-slate-100">
+<pre><code id="code-delete-blade">&lt;form action="/keterlambatan/1" method="POST"&gt;
+    @csrf
+    @method('DELETE')
+
+    &lt;button type="submit"&gt;
+        Hapus Data
+    &lt;/button&gt;
+&lt;/form&gt;</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50/90 rounded-2xl p-5 border border-slate-200/80">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Penjelasan</h4>
+                            <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                                <li>• <code class="font-mono text-rose-700 font-semibold">{id}</code> menunjukkan ID data yang akan dihapus.</li>
+                                <li>• <code class="font-mono text-rose-700 font-semibold">findOrFail($id)</code> mencari data berdasarkan ID.</li>
+                                <li>• <code class="font-mono text-rose-700 font-semibold">delete()</code> menghapus data dari database.</li>
+                                <li>• <code class="font-mono text-rose-700 font-semibold">@method('DELETE')</code> memberitahu Laravel bahwa request menggunakan HTTP DELETE.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 9. Perbandingan Keempat Route & Visualisasi Alur CRUD -->
+                <section id="sec-9" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">9</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Ringkasan Teknis</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Perbandingan Keempat Route</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-9')" id="btn-complete-sec-9" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200/90 mb-8 shadow-2xs">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-4 font-bold">Method</th>
+                                    <th class="py-3.5 px-4 font-bold">Route</th>
+                                    <th class="py-3.5 px-4 font-bold">Fungsi</th>
+                                    <th class="py-3.5 px-4 font-bold">Controller</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 font-mono text-xs font-bold">GET</span></td>
+                                    <td class="py-3.5 px-4 font-mono text-slate-800">/keterlambatan</td>
+                                    <td class="py-3.5 px-4 text-slate-700">Menampilkan data</td>
+                                    <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">index</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 font-mono text-xs font-bold">POST</span></td>
+                                    <td class="py-3.5 px-4 font-mono text-slate-800">/keterlambatan</td>
+                                    <td class="py-3.5 px-4 text-slate-700">Menambahkan data</td>
+                                    <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">store</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 font-mono text-xs font-bold">PUT</span></td>
+                                    <td class="py-3.5 px-4 font-mono text-slate-800">/keterlambatan/{id}</td>
+                                    <td class="py-3.5 px-4 text-slate-700">Memperbarui data</td>
+                                    <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">update</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 font-mono text-xs font-bold">DELETE</span></td>
+                                    <td class="py-3.5 px-4 font-mono text-slate-800">/keterlambatan/{id}</td>
+                                    <td class="py-3.5 px-4 text-slate-700">Menghapus data</td>
+                                    <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">destroy</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Visualisasi Alur CRUD -->
+                    <h3 class="text-base font-bold text-slate-900 mb-4">Visualisasi Alur CRUD</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200/80 flex flex-col justify-between">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-sky-700 block mb-1">1. GET (Read)</span>
+                                <p class="text-sm font-semibold text-slate-800">Menampilkan data keterlambatan</p>
+                            </div>
+                            <div class="mt-3 text-[11px] font-mono text-sky-900 bg-white px-2.5 py-1.5 rounded-lg border border-sky-100">
+                                Browser → Route → index()
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 flex flex-col justify-between">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-emerald-700 block mb-1">2. POST (Create)</span>
+                                <p class="text-sm font-semibold text-slate-800">Menambahkan catatan keterlambatan</p>
+                            </div>
+                            <div class="mt-3 text-[11px] font-mono text-emerald-900 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                                Form + @csrf → store()
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex flex-col justify-between">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-amber-800 block mb-1">3. PUT (Update)</span>
+                                <p class="text-sm font-semibold text-slate-800">Memperbaiki catatan keterlambatan</p>
+                            </div>
+                            <div class="mt-3 text-[11px] font-mono text-amber-950 bg-white px-2.5 py-1.5 rounded-lg border border-amber-100">
+                                Form + @method('PUT') → update($id)
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 flex flex-col justify-between">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-rose-700 block mb-1">4. DELETE</span>
+                                <p class="text-sm font-semibold text-slate-800">Menghapus catatan yang salah</p>
+                            </div>
+                            <div class="mt-3 text-[11px] font-mono text-rose-900 bg-white px-2.5 py-1.5 rounded-lg border border-rose-100">
+                                Form + @method('DELETE') → destroy($id)
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LAB INTERAKTIF SIMULASI E-LATENESS CRUD -->
+                <section id="sandbox-section" role="tabpanel" class="tab-panel hidden bg-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-soft border border-slate-800">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-2">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                                <span>Sandbox Praktik Langsung</span>
+                            </div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Simulasi Aplikasi E-Lateness (GET, POST, PUT, DELETE)</h2>
+                            <p class="text-slate-400 text-xs sm:text-sm mt-1">
+                                Rasakan alur kerja guru piket saat melihat (GET), mencatat (POST), mengedit (PUT), dan menghapus (DELETE) data keterlambatan.
+                            </p>
+                        </div>
+                        <button onclick="resetSandboxData()" class="self-start md:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>Reset Data Awal</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+                        <!-- Kolom Kiri: Form POST / PUT -->
+                        <div class="lg:col-span-5 bg-slate-900/90 rounded-2xl p-5 border border-slate-800 h-fit">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 id="sandbox-form-title" class="font-bold text-base text-white flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-emerald-600 font-mono text-xs">POST</span>
+                                    <span>Tambah Catatan (store)</span>
+                                </h3>
+                                <button id="cancel-edit-btn" onclick="cancelSandboxEdit()" class="hidden text-xs text-slate-400 hover:text-white underline">
+                                    Batal Edit
+                                </button>
+                            </div>
+
+                            <form id="sandbox-form" onsubmit="handleSandboxSubmit(event)" class="space-y-3.5">
+                                <input type="hidden" id="edit-id" value="" />
+
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">Nama Siswa (siswa_id)</label>
+                                    <input type="text" id="sb-nama" required placeholder="Contoh: Andi" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-rose-500 transition" />
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-300 mb-1">Tanggal (date)</label>
+                                        <input type="text" id="sb-tanggal" required value="17-12-2026" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-rose-500 transition" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-300 mb-1">Jam (time)</label>
+                                        <input type="time" id="sb-jam" required value="07:15" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-rose-500 transition" />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">Alasan Keterlambatan (reason)</label>
+                                    <input type="text" id="sb-alasan" required placeholder="Contoh: Bangun kesiangan" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-rose-500 transition" />
+                                </div>
+
+                                <div class="pt-1 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                                    <span>@csrf</span>
+                                    <span id="sb-spoof-indicator" class="text-emerald-400">Method: POST</span>
+                                </div>
+
+                                <button id="sb-submit-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-xs">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                    <span>Simpan Data (POST /keterlambatan)</span>
+                                </button>
+                            </form>
+
+                            <!-- Log Request HTTP Terakhir -->
+                            <div class="mt-5 pt-4 border-t border-slate-800">
+                                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block mb-2">Log HTTP Request & Response</span>
+                                <div id="sandbox-log" class="font-mono text-xs bg-slate-950 rounded-xl p-3.5 text-emerald-300 border border-slate-800/90 min-h-[72px] break-words">
+                                    GET /keterlambatan → 200 OK (Memuat 3 data awal pada LatenessController@index)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kolom Kanan: Tabel Data (GET index + aksi PUT & DELETE) -->
+                        <div class="lg:col-span-7 bg-slate-900/60 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded bg-sky-600 font-mono text-xs font-bold">GET</span>
+                                        <span class="font-mono text-xs sm:text-sm text-slate-200">/keterlambatan</span>
+                                    </div>
+                                    <button onclick="triggerGetIndex()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                        <span>Muat Ulang (GET)</span>
+                                    </button>
+                                </div>
+
+                                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/90">
+                                                <th class="py-3 px-3">ID</th>
+                                                <th class="py-3 px-3">Nama Siswa</th>
+                                                <th class="py-3 px-3">Tanggal & Jam</th>
+                                                <th class="py-3 px-3">Alasan</th>
+                                                <th class="py-3 px-3 text-right">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sandbox-table-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+                                            <!-- Diisi via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <p class="text-[11px] text-slate-400 mt-4">
+                                Tip: Klik tombol <strong class="text-amber-300">Edit (PUT)</strong> untuk menguji pembaruan data <code class="font-mono">/keterlambatan/{id}</code>, atau <strong class="text-rose-300">Hapus (DELETE)</strong> untuk menguji penghapusan data.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 10. Praktik Mandiri Peserta Didik & Pertanyaan Evaluasi -->
+                <section id="sec-10" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">10</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Latihan & Uji Pemahaman</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Praktik Mandiri Peserta Didik</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-10')" id="btn-complete-sec-10" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50/90 rounded-2xl p-5 sm:p-6 border border-slate-200/80 mb-8">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">Tugas: Membuat CRUD Data Keterlambatan Siswa</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mb-4">Buatlah sebuah fitur sederhana untuk mengelola data keterlambatan siswa menggunakan Laravel. Centang setiap ketentuan praktik saat Anda menyelesaikannya:</p>
+
+                        <div id="practice-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- Diisi lewat JS -->
+                        </div>
+                    </div>
+
+                    <!-- Pertanyaan Evaluasi Interaktif -->
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-1.5">Pertanyaan Evaluasi</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mb-5">Tuliskan jawaban Anda pada tiap pertanyaan, lalu klik <strong>Periksa Jawaban</strong> untuk melihat poin kunci pembahasan.</p>
+
+                    <div id="evaluation-container" class="space-y-4">
+                        <!-- Diisi lewat JS -->
+                    </div>
+                </section>
+
+                <!-- 11. Tantangan Pengembangan -->
+                <section id="sec-11" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">11</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Pengayaan Fitur</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Tantangan Pengembangan</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-11')" id="btn-complete-sec-11" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <p class="text-sm text-slate-600 mb-4">Setelah CRUD dasar berhasil dibuat, kembangkan fitur berikut:</p>
+                    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-rose-50/90 via-white to-amber-50/70 border border-rose-200/80">
+                        <h3 class="font-bold text-slate-900 text-base mb-3.5 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-rose-600"></i>
+                            <span>Kasus: Sistem Keterlambatan Sekolah yang Lebih Lengkap</span>
+                        </h3>
+                        <ol class="space-y-2.5 text-sm text-slate-700 list-decimal list-inside">
+                            <li class="leading-relaxed">Tambahkan fitur pencarian berdasarkan nama siswa.</li>
+                            <li class="leading-relaxed">Tambahkan filter berdasarkan tanggal keterlambatan.</li>
+                            <li class="leading-relaxed">Tambahkan validasi agar siswa wajib dipilih.</li>
+                            <li class="leading-relaxed">Tambahkan konfirmasi sebelum menghapus data.</li>
+                            <li class="leading-relaxed">Batasi agar guru hanya dapat mengubah data keterlambatan yang menjadi tanggung jawabnya.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- 12. Rangkuman Materi -->
+                <section id="sec-12" role="tabpanel" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-card">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rose-500 to-rose-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">12</span>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Kesimpulan</span>
+                                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rangkuman Materi</h2>
+                            </div>
+                        </div>
+                        <button onclick="toggleSectionComplete('sec-12')" id="btn-complete-sec-12" class="complete-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+                            <i data-lucide="circle" class="w-4 h-4"></i>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    </div>
+
+                    <p class="text-sm font-bold text-slate-800 mb-4">Ingat empat kata kunci berikut:</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mb-6">
+                        <div class="p-4 rounded-2xl bg-sky-50/90 border border-sky-200/80 text-center">
+                            <span class="font-mono font-extrabold text-sky-700 text-base block">GET</span>
+                            <span class="text-sm font-bold text-slate-800">= Lihat</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200/80 text-center">
+                            <span class="font-mono font-extrabold text-emerald-700 text-base block">POST</span>
+                            <span class="text-sm font-bold text-slate-800">= Tambah</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50/90 border border-amber-200/80 text-center">
+                            <span class="font-mono font-extrabold text-amber-800 text-base block">PUT</span>
+                            <span class="text-sm font-bold text-slate-800">= Ubah</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200/80 text-center">
+                            <span class="font-mono font-extrabold text-rose-700 text-base block">DELETE</span>
+                            <span class="text-sm font-bold text-slate-800">= Hapus</span>
+                        </div>
+                    </div>
+
+                    <p class="text-sm text-slate-700 leading-relaxed mb-5">
+                        Keempat HTTP Method tersebut merupakan dasar dalam membangun aplikasi berbasis CRUD menggunakan Laravel.
+                    </p>
+
+                    <div class="p-5 rounded-2xl bg-slate-950 text-slate-200 text-xs sm:text-sm leading-relaxed border border-slate-800">
+                        <strong class="text-rose-400">Saran urutan mengajar:</strong> Mulailah dengan simulasi guru piket melihat data keterlambatan (GET), mencatat siswa baru (POST), memperbaiki kesalahan pencatatan (PUT), kemudian menghapus data yang salah (DELETE). Dengan begitu, peserta didik memahami alasan penggunaan setiap Route sebelum masuk ke penulisan kode.
+                    </div>
+                </section>
+
+                <!-- Navigasi Tab Sebelumnya / Berikutnya -->
+                <div id="tab-step-controls" class="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-3 shadow-2xs">
+                    <button id="prev-tab-btn" type="button" onclick="stepTab(-1)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs sm:text-sm font-semibold transition disabled:opacity-40 disabled:pointer-events-none">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>Sebelumnya</span>
+                    </button>
+                    <span id="active-tab-indicator" class="text-xs font-semibold text-slate-500 text-center truncate px-2"></span>
+                    <button id="next-tab-btn" type="button" onclick="stepTab(1)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-700 hover:to-rose-600 text-white text-xs sm:text-sm font-semibold shadow-xs transition disabled:opacity-40 disabled:pointer-events-none">
+                        <span>Berikutnya</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Footer -->
+                <footer class="pt-4 pb-2 text-center text-xs text-slate-400">
+                    <span>E-Lateness Laravel Learning Module • </span>
+                    <a href="https://elachhabjawad.com" target="_blank" rel="noopener noreferrer" class="hover:text-slate-600 underline underline-offset-4">Jawad El Achhab</a>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA MATERI, PRAKTIK & EVALUASI
+        // ==========================================
+        const navSections = [
+            { id: 'sec-1', label: '1. Tujuan Pembelajaran' },
+            { id: 'sec-2', label: '2. Mengenal Route' },
+            { id: 'sec-3', label: '3. 4 HTTP Method' },
+            { id: 'sec-4', label: '4. Studi Kasus' },
+            { id: 'sec-5', label: '5. Route GET (Read)' },
+            { id: 'sec-6', label: '6. Route POST (Create)' },
+            { id: 'sec-7', label: '7. Route PUT (Update)' },
+            { id: 'sec-8', label: '8. Route DELETE' },
+            { id: 'sec-9', label: '9. Perbandingan & Alur' },
+            { id: 'sandbox-section', label: 'Sandbox CRUD E-Lateness', isSpecial: true },
+            { id: 'sec-10', label: '10. Praktik & Evaluasi' },
+            { id: 'sec-11', label: '11. Tantangan' },
+            { id: 'sec-12', label: '12. Rangkuman' },
+        ];
+
+        const practiceItems = [
+            'Buat LatenessController.',
+            'Buat route GET untuk menampilkan data keterlambatan.',
+            'Buat route POST untuk menambahkan data.',
+            'Buat route PUT untuk mengedit data.',
+            'Buat route DELETE untuk menghapus data.',
+            'Buat halaman Blade untuk menampilkan data.',
+            'Buat form tambah data.',
+            'Buat form edit data.',
+            'Buat tombol hapus data.',
+        ];
+
+        const evaluationQuestions = [
+            {
+                q: '1. Apa perbedaan fungsi Route GET dan POST?',
+                hint: 'GET digunakan untuk mengambil atau menampilkan data tanpa mengubah isi database (misalnya menampilkan daftar keterlambatan), sedangkan POST digunakan untuk mengirimkan data baru ke server untuk disimpan (misalnya mencatat keterlambatan siswa baru).'
+            },
+            {
+                q: '2. Mengapa ketika mengedit data kita menggunakan PUT?',
+                hint: 'PUT digunakan secara semantik untuk memperbarui atau mengganti data yang sudah ada di database berdasarkan resource/ID tertentu.'
+            },
+            {
+                q: '3. Mengapa HTML Form membutuhkan @method(\'PUT\')?',
+                hint: 'HTML form standar hanya mendukung metode GET dan POST. Laravel menggunakan method spoofing melalui field tersembunyi @method(\'PUT\') agar request POST dapat diarahkan ke Route::put().'
+            },
+            {
+                q: '4. Apa fungsi parameter {id} pada Route PUT dan DELETE?',
+                hint: 'Parameter {id} berfungsi menangkap ID catatan keterlambatan spesifik dari URL sehingga Controller dapat mencari data yang tepat (misalnya dengan findOrFail($id)) untuk diperbarui atau dihapus.'
+            },
+            {
+                q: '5. Apa yang terjadi jika kita menghapus @csrf dari form?',
+                hint: 'Laravel akan menolak request POST, PUT, atau DELETE dengan respons HTTP 419 Page Expired karena gagal memverifikasi token keamanan Cross-Site Request Forgery (CSRF).'
+            },
+            {
+                q: '6. Mengapa GET tidak sebaiknya digunakan untuk menghapus data?',
+                hint: 'GET bersifat aman/idempotent dan dapat dipicu hanya dengan mengunjungi URL, prefetched oleh browser, atau diindeks crawler—sehingga sangat berisiko menghapus data secara tidak sengaja.'
+            },
+        ];
+
+        let activeTabId = 'sec-1';
+        const completedSections = new Set();
+
+        // ==========================================
+        // 2. INISIALISASI UI, SISTEM TAB & NAVIGASI
+        // ==========================================
+        function renderNavigation() {
+            const navList = document.getElementById('nav-list');
+            const quickTabBar = document.getElementById('quick-tab-bar');
+
+            navList.innerHTML = navSections.map(sec => {
+                if (sec.isSpecial) {
+                    return `
+                        <button type="button" role="tab" id="nav-${sec.id}" aria-selected="false" onclick="switchTab('${sec.id}'); closeMobileMenu();" class="w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 transition my-1">
+                            <span>${escapeHtml(sec.label)}</span>
+                        </button>
+                    `;
+                }
+                return `
+                    <button type="button" role="tab" id="nav-${sec.id}" aria-selected="false" onclick="switchTab('${sec.id}'); closeMobileMenu();" class="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                        <span class="truncate">${escapeHtml(sec.label)}</span>
+                        <span id="nav-dot-${sec.id}" class="w-2 h-2 rounded-full bg-emerald-500 hidden shrink-0"></span>
+                    </button>
+                `;
+            }).join('');
+
+            quickTabBar.innerHTML = navSections.map(sec => `
+                <button type="button" role="tab" id="qtab-${sec.id}" aria-selected="false" onclick="switchTab('${sec.id}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                    ${escapeHtml(sec.label)}
+                </button>
+            `).join('');
+        }
+
+        function switchTab(tabId) {
+            const exists = navSections.some(s => s.id === tabId);
+            if (!exists) return;
+
+            activeTabId = tabId;
+
+            // Sembunyikan semua panel tab dan tampilkan hanya tab terpilih
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            const activePanel = document.getElementById(tabId);
+            if (activePanel) {
+                activePanel.classList.remove('hidden');
+            }
+
+            // Perbarui status visual tab pada sidebar dan bilah tab cepat
+            navSections.forEach(sec => {
+                const isSelected = sec.id === tabId;
+                const navBtn = document.getElementById(`nav-${sec.id}`);
+                const qBtn = document.getElementById(`qtab-${sec.id}`);
+
+                if (navBtn) {
+                    navBtn.setAttribute('aria-selected', String(isSelected));
+                    if (sec.isSpecial) {
+                        navBtn.className = isSelected
+                            ? 'w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-rose-600 text-white shadow-xs transition my-1'
+                            : 'w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 transition my-1';
+                    } else {
+                        navBtn.className = isSelected
+                            ? 'w-full text-left flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition'
+                            : 'w-full text-left flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition';
+                    }
+                }
+
+                if (qBtn) {
+                    qBtn.setAttribute('aria-selected', String(isSelected));
+                    qBtn.className = isSelected
+                        ? 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition'
+                        : 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition';
+                    if (isSelected) {
+                        qBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    }
+                }
+            });
+
+            updateStepButtons();
+        }
+
+        function stepTab(delta) {
+            const currentIndex = navSections.findIndex(s => s.id === activeTabId);
+            const nextIndex = currentIndex + delta;
+            if (nextIndex >= 0 && nextIndex < navSections.length) {
+                switchTab(navSections[nextIndex].id);
+            }
+        }
+
+        function updateStepButtons() {
+            const currentIndex = navSections.findIndex(s => s.id === activeTabId);
+            const prevBtn = document.getElementById('prev-tab-btn');
+            const nextBtn = document.getElementById('next-tab-btn');
+            const indicator = document.getElementById('active-tab-indicator');
+
+            prevBtn.disabled = currentIndex <= 0;
+            nextBtn.disabled = currentIndex >= navSections.length - 1;
+            indicator.textContent = `Tab ${currentIndex + 1} dari ${navSections.length}: ${navSections[currentIndex]?.label || ''}`;
+        }
+
+        function toggleSectionComplete(secId) {
+            const btn = document.getElementById(`btn-complete-${secId}`);
+            const dot = document.getElementById(`nav-dot-${secId}`);
+
+            if (completedSections.has(secId)) {
+                completedSections.delete(secId);
+                btn.className = 'complete-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition';
+                btn.innerHTML = '<i data-lucide="circle" class="w-4 h-4"></i><span>Tandai Selesai</span>';
+                if (dot) dot.classList.add('hidden');
+            } else {
+                completedSections.add(secId);
+                btn.className = 'complete-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition';
+                btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i><span>Selesai</span>';
+                if (dot) dot.classList.remove('hidden');
+                showToast('Bagian ditandai selesai!', 'success');
+            }
+
+            updateProgressBar();
+            lucide.createIcons();
+        }
+
+        function updateProgressBar() {
+            // Total 9 bagian utama ber-tombol selesai (sec-1 sampai sec-9)
+            const totalTrackable = 9;
+            const doneCount = Math.min(completedSections.size, totalTrackable);
+            const pct = Math.round((doneCount / totalTrackable) * 100);
+
+            document.getElementById('progress-text').textContent = `${doneCount} / ${totalTrackable} Bagian Selesai`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        // Mobile Drawer Controls
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+        });
+        function closeMobileMenu() {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+        }
+        document.getElementById('close-menu-btn').addEventListener('click', closeMobileMenu);
+        backdrop.addEventListener('click', closeMobileMenu);
+
+        // ==========================================
+        // 3. FITUR SALIN KODE & SIMULASI BROWSER
+        // ==========================================
+        function copyCode(elementId) {
+            try {
+                const el = document.getElementById(elementId);
+                if (!el) return;
+                const text = el.innerText;
+
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                showToast('Kode berhasil disalin ke clipboard.', 'info');
+            } catch (err) {
+                showToast('Gagal menyalin kode.', 'error');
+            }
+        }
+
+        function simulateBrowserVisit(path, outputText) {
+            const box = document.getElementById('mini-browser-output');
+            const textEl = document.getElementById('mini-browser-text');
+            box.classList.remove('hidden');
+            textEl.textContent = outputText;
+            showToast(`Mengakses GET ${path}`, 'info');
+        }
+
+        function openSandboxFromGet() {
+            switchTab('sandbox-section');
+            triggerGetIndex();
+        }
+
+        // ==========================================
+        // 4. SANDBOX SIMULASI E-LATENESS CRUD
+        // ==========================================
+        const initialLatenessData = [
+            { id: 1, nama: 'Andi', date: '17-12-2026', time: '07:12', reason: 'Bangun kesiangan' },
+            { id: 2, nama: 'Budi', date: '17-12-2026', time: '07:18', reason: 'Kendaraan mogok' },
+            { id: 3, nama: 'Citra', date: '17-12-2026', time: '07:20', reason: 'Terlambat angkutan' },
+        ];
+
+        let latenessRecords = JSON.parse(JSON.stringify(initialLatenessData));
+        let nextRecordId = 4;
+
+        function setSandboxLog(message, type = 'success') {
+            const logEl = document.getElementById('sandbox-log');
+            const colorMap = {
+                success: 'text-emerald-300',
+                info: 'text-sky-300',
+                warn: 'text-amber-300',
+                danger: 'text-rose-300'
+            };
+            logEl.className = `font-mono text-xs bg-slate-950 rounded-xl p-3 border border-slate-800 min-h-[72px] break-words ${colorMap[type] || 'text-slate-200'}`;
+            logEl.textContent = message;
+        }
+
+        function renderSandboxTable() {
+            const tbody = document.getElementById('sandbox-table-body');
+            if (latenessRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 px-4 text-center text-slate-400 text-xs">
+                            Belum ada data keterlambatan. Tambahkan data baru menggunakan form POST di samping.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = latenessRecords.map(item => `
+                <tr class="hover:bg-slate-800/60 transition">
+                    <td class="py-3 px-3 font-mono text-xs text-slate-400">${item.id}</td>
+                    <td class="py-3 px-3 font-semibold text-white">${escapeHtml(item.nama)}</td>
+                    <td class="py-3 px-3 text-xs text-slate-300">
+                        <div>${escapeHtml(item.date)}</div>
+                        <div class="font-mono text-slate-400">${escapeHtml(item.time)}</div>
+                    </td>
+                    <td class="py-3 px-3 text-slate-200">${escapeHtml(item.reason)}</td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="startEditRecord(${item.id})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
+                                Edit
+                            </button>
+                            <button onclick="deleteRecord(${item.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition">
+                                Hapus
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function triggerGetIndex() {
+            renderSandboxTable();
+            setSandboxLog(`GET /keterlambatan → 200 OK (LatenessController@index mengembalikan ${latenessRecords.length} data)`);
+            showToast('GET /keterlambatan dijalankan.', 'info');
+        }
+
+        function handleSandboxSubmit(event) {
+            event.preventDefault();
+            const editIdVal = document.getElementById('edit-id').value;
+            const nama = document.getElementById('sb-nama').value.trim();
+            const date = document.getElementById('sb-tanggal').value.trim();
+            const time = document.getElementById('sb-jam').value.trim();
+            const reason = document.getElementById('sb-alasan').value.trim();
+
+            if (!nama || !date || !time || !reason) return;
+
+            if (editIdVal) {
+                // Simulasi PUT /keterlambatan/{id} -> update()
+                const idNum = Number(editIdVal);
+                const idx = latenessRecords.findIndex(r => r.id === idNum);
+                if (idx !== -1) {
+                    latenessRecords[idx] = { id: idNum, nama, date, time, reason };
+                    setSandboxLog(`PUT /keterlambatan/${idNum} (@method('PUT')) → 302 Redirect ke /keterlambatan: "Data berhasil diperbarui"`, 'warn');
+                    showToast(`Data ID ${idNum} diperbarui (PUT).`, 'success');
+                }
+                cancelSandboxEdit();
+            } else {
+                // Simulasi POST /keterlambatan -> store()
+                const newItem = {
+                    id: nextRecordId++,
+                    nama,
+                    date,
+                    time,
+                    reason
+                };
+                latenessRecords.push(newItem);
+                setSandboxLog(`POST /keterlambatan (@csrf) → 302 Redirect ke /keterlambatan: "Data berhasil ditambahkan"`, 'success');
+                showToast(`Catatan ${nama} ditambahkan (POST).`, 'success');
+                document.getElementById('sandbox-form').reset();
+                document.getElementById('sb-tanggal').value = '17-12-2026';
+                document.getElementById('sb-jam').value = '07:15';
+            }
+
+            renderSandboxTable();
+        }
+
+        function startEditRecord(id) {
+            const record = latenessRecords.find(r => r.id === id);
+            if (!record) return;
+
+            document.getElementById('edit-id').value = record.id;
+            document.getElementById('sb-nama').value = record.nama;
+            document.getElementById('sb-tanggal').value = record.date;
+            document.getElementById('sb-jam').value = record.time;
+            document.getElementById('sb-alasan').value = record.reason;
+
+            document.getElementById('sandbox-form-title').innerHTML = `
+                <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-mono text-xs font-bold">PUT</span>
+                <span>Edit Catatan #${record.id} (update)</span>
+            `;
+            document.getElementById('sb-spoof-indicator').innerHTML = `@method('PUT') → /keterlambatan/${record.id}`;
+            document.getElementById('sb-spoof-indicator').className = 'text-amber-400';
+
+            const btn = document.getElementById('sb-submit-btn');
+            btn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2';
+            btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Update Data (PUT /keterlambatan/${record.id})</span>`;
+
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            setSandboxLog(`Menyiapkan form edit untuk ID ${record.id} menggunakan @method('PUT')...`, 'warn');
+            lucide.createIcons();
+        }
+
+        function cancelSandboxEdit() {
+            document.getElementById('edit-id').value = '';
+            document.getElementById('sandbox-form').reset();
+            document.getElementById('sb-tanggal').value = '17-12-2026';
+            document.getElementById('sb-jam').value = '07:15';
+
+            document.getElementById('sandbox-form-title').innerHTML = `
+                <span class="px-2 py-0.5 rounded bg-emerald-600 font-mono text-xs">POST</span>
+                <span>Tambah Catatan (store)</span>
+            `;
+            document.getElementById('sb-spoof-indicator').textContent = 'Method: POST';
+            document.getElementById('sb-spoof-indicator').className = 'text-emerald-400';
+
+            const btn = document.getElementById('sb-submit-btn');
+            btn.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2';
+            btn.innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Simpan Data (POST /keterlambatan)</span>';
+
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function deleteRecord(id) {
+            const target = latenessRecords.find(r => r.id === id);
+            if (!target) return;
+
+            latenessRecords = latenessRecords.filter(r => r.id !== id);
+            if (document.getElementById('edit-id').value === String(id)) {
+                cancelSandboxEdit();
+            }
+            renderSandboxTable();
+            setSandboxLog(`DELETE /keterlambatan/${id} (@method('DELETE')) → destroy(${id}) dijalankan: "Data berhasil dihapus"`, 'danger');
+            showToast(`Catatan ${target.nama} (ID ${id}) dihapus (DELETE).`, 'error');
+        }
+
+        function resetSandboxData() {
+            latenessRecords = JSON.parse(JSON.stringify(initialLatenessData));
+            nextRecordId = 4;
+            cancelSandboxEdit();
+            renderSandboxTable();
+            setSandboxLog('Data simulasi direset ke kondisi awal (3 catatan siswa).', 'info');
+            showToast('Data simulasi direset.', 'info');
+        }
+
+        // ==========================================
+        // 5. CHECKLIST PRAKTIK & PERTANYAAN EVALUASI
+        // ==========================================
+        function renderPracticeChecklist() {
+            const container = document.getElementById('practice-checklist');
+            container.innerHTML = practiceItems.map((label, index) => `
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-rose-300 cursor-pointer transition">
+                    <input type="checkbox" class="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300" onchange="onChecklistChange()" />
+                    <span class="text-xs sm:text-sm text-slate-700 leading-snug">${escapeHtml(label)}</span>
+                </label>
+            `).join('');
+        }
+
+        function onChecklistChange() {
+            const checkboxes = document.querySelectorAll('#practice-checklist input[type="checkbox"]');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            if (checked === checkboxes.length) {
+                showToast('Hebat! Semua ketentuan praktik mandiri sudah dicentang.', 'success');
+            }
+        }
+
+        function renderEvaluationQuestions() {
+            const container = document.getElementById('evaluation-container');
+            container.innerHTML = evaluationQuestions.map((item, idx) => `
+                <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/60">
+                    <p class="font-semibold text-sm text-slate-900 mb-2.5">${escapeHtml(item.q)}</p>
+                    <textarea rows="2" placeholder="Tulis jawaban Anda di sini..." class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-rose-500 mb-3"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="toggleHint(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-semibold transition">
+                            <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                            <span>Periksa Jawaban</span>
+                        </button>
+                    </div>
+                    <div id="eval-hint-${idx}" class="hidden mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 leading-relaxed">
+                        <strong>Poin Pembahasan:</strong> ${escapeHtml(item.hint)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleHint(idx) {
+            const hintEl = document.getElementById(`eval-hint-${idx}`);
+            hintEl.classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 6. UTILITAS TOAST & ESCAPE HTML
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const badgeColor = {
+                success: 'bg-emerald-600',
+                error: 'bg-rose-600',
+                warn: 'bg-amber-500',
+                info: 'bg-slate-800'
+            }[type] || 'bg-slate-800';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 ${badgeColor} text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg transition-all duration-300`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Jalankan saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            renderNavigation();
+            switchTab('sec-1');
+            renderSandboxTable();
+            renderPracticeChecklist();
+            renderEvaluationQuestions();
+            updateProgressBar();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
