@@ -847,6 +847,86 @@ class LatenessController extends Controller
     }
 
     function renderBab6() {
+      const authConfigCode = `<?php
+// config/auth.php (tambahkan guard 'guru' dan provider 'guru')
+
+'guards' => [
+    'web' => [
+        'driver' => 'session',
+        'provider' => 'users',
+    ],
+    'guru' => [
+        'driver' => 'session',
+        'provider' => 'guru',
+    ],
+],
+
+'providers' => [
+    'users' => [
+        'driver' => 'eloquent',
+        'model' => App\\Models\\User::class,
+    ],
+    'guru' => [
+        'driver' => 'eloquent',
+        'model' => App\\Models\\Guru::class,
+    ],
+],`;
+
+      const authControllerCode = `<?php
+
+namespace App\\Http\\Controllers;
+
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
+
+class AuthController extends Controller
+{
+    public function showLoginForm()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'username' => 'required|string',
+            'password' => 'required|string',
+        ]);
+
+        // 1. Coba login sebagai Guru / Wali Kelas (tabel guru)
+        if (Auth::guard('guru')->attempt($credentials)) {
+            $request->session()->regenerate();
+            return redirect()->intended(route('lateness.index'));
+        }
+
+        // 2. Coba login sebagai Siswa (tabel users)
+        if (Auth::guard('web')->attempt($credentials)) {
+            $request->session()->regenerate();
+            return redirect()->intended(route('siswa.lateness.index'));
+        }
+
+        return back()
+            ->withErrors(['username' => 'Username atau password tidak sesuai.'])
+            ->onlyInput('username');
+    }
+
+    public function logout(Request $request)
+    {
+        if (Auth::guard('guru')->check()) {
+            Auth::guard('guru')->logout();
+        }
+
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+}`;
+
       const roleMiddlewareCode = `<?php
 
 namespace App\\Http\\Middleware;
@@ -904,9 +984,15 @@ return Application::configure(basePath: dirname(__DIR__))
       const routeCode = `<?php
 // routes/web.php
 
+use App\\Http\\Controllers\\AuthController;
 use App\\Http\\Controllers\\LatenessController;
 use App\\Http\\Controllers\\SiswaLatenessController;
 use Illuminate\\Support\\Facades\\Route;
+
+// Route Autentikasi (Login & Logout)
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Route wali kelas/guru menggunakan guard 'guru' (tabel guru) + 1 RoleMiddleware berparameter
 Route::middleware(['auth:guru', 'role:walikelas'])->group(function () {
@@ -930,17 +1016,19 @@ Route::middleware(['auth:web', 'role:siswa'])
       return `
         <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Routing &amp; Middleware Autentikasi</span>
-            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — 1 Role Middleware Sederhana (Wali Kelas / Guru &amp; Siswa) di Laravel 11</h2>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Autentikasi, Routing &amp; Middleware</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — AuthController, Guard Guru &amp; 1 Role Middleware (Laravel 11)</h2>
             <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
-              Cukup gunakan <strong>1 file <code>RoleMiddleware</code></strong> sederhana yang memeriksa parameter <code>$role</code>: <code>walikelas</code>/<code>guru</code> mengecek <code>Auth::guard('guru')</code> (tabel <code>guru</code>) dan <code>siswa</code> mengecek <code>Auth::guard('web')</code> (tabel <code>users</code>).
+              Karena akun guru berada di tabel <code>guru</code> dan akun siswa berada di tabel <code>users</code>, kita mendaftarkan guard <code>guru</code> di <code>config/auth.php</code>, membuat <code>AuthController</code> untuk proses login/logout, lalu menggunakan <strong>1 file <code>RoleMiddleware</code></strong> sederhana untuk melindungi rute masing-masing peran.
             </p>
           </div>
 
-          ${codeBlock('Perintah Artisan Membuat 1 RoleMiddleware', 'bash', 'php artisan make:middleware RoleMiddleware')}
+          ${codeBlock('Perintah Artisan Membuat AuthController & RoleMiddleware', 'bash', 'php artisan make:controller AuthController && php artisan make:middleware RoleMiddleware')}
+          ${codeBlock('config/auth.php (Tambahan Guard & Provider guru)', 'php', authConfigCode)}
+          ${codeBlock('app/Http/Controllers/AuthController.php', 'php', authControllerCode)}
           ${codeBlock('app/Http/Middleware/RoleMiddleware.php', 'php', roleMiddlewareCode)}
           ${codeBlock('bootstrap/app.php (Registrasi Alias role Laravel 11)', 'php', bootstrapMiddlewareCode)}
-          ${codeBlock('routes/web.php (Penulisan 1 RoleMiddleware pada Route Wali Kelas & Siswa)', 'php', routeCode)}
+          ${codeBlock('routes/web.php (Route Login/Logout + RoleMiddleware Wali Kelas & Siswa)', 'php', routeCode)}
         </div>
       `;
     }
