@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modul Praktik Laravel 11 — Pembayaran SPP Online &amp; Upload Bukti Bayar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    // Konfigurasi Tailwind berbasis class (dark/light) dan font Inter + JetBrains Mono
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              800: '#102a43',
+              900: '#0b192c',
+              950: '#060e1a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Scrollbar halus pada bilah navigasi tab horizontal & aturan cetak A4 */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header Identitas Sekolah & Modul -->
+  <header class="no-print sticky top-0 z-30 bg-navy-900 text-white border-b border-cyan-500/30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-navy-950 text-sm shadow">
+          SPP
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+            SMK Bhakti Persada Patebon Kendal • Persiapan LKS Web Design 2027
+          </div>
+          <h1 class="text-sm sm:text-base font-bold leading-snug">
+            Pembayaran SPP Online: Upload Bukti Bayar Aman, Verifikasi Status &amp; Kuitansi FPDF (Laravel 11)
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span class="hidden lg:inline-block px-2.5 py-1 rounded-lg bg-navy-800 text-cyan-200 border border-cyan-500/20">
+          Pengajar: Slamet Joyo, M.S.T., Gr.
+        </span>
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-100 border border-slate-700 font-medium transition cursor-pointer"
+        >
+          Mode Gelap/Terang
+        </button>
+      </div>
+    </div>
+
+    <!-- Bilah Navigasi Tab Materi -->
+    <nav aria-label="Navigasi Materi per Tab" class="bg-navy-950/90 border-t border-slate-800">
+      <div id="tab-nav-list" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </nav>
+  </header>
+
+  <!-- Area Utama Konten -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Banner Alur Deep Learning & Bilah Progres -->
+    <div class="no-print mb-5 rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-cyan-900 text-white p-4 shadow-sm border border-cyan-500/20 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-cyan-400/20 text-cyan-300 font-bold">TPACK &amp; Deep Learning</span>
+          <span>1. <strong>Pahami</strong> → 2. <strong>Simulasikan</strong> → 3. <strong>Praktikkan</strong> → 4. <strong>Uji Keamanan</strong> → 5. <strong>Kembangkan</strong></span>
+        </div>
+        <div id="tab-progress-label" class="font-semibold text-cyan-200"></div>
+      </div>
+      <div class="w-full h-2 rounded-full bg-navy-950/80 overflow-hidden border border-white/10">
+        <div id="tab-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-400 transition-all duration-300" style="width: 9%;"></div>
+      </div>
+    </div>
+
+    <!-- Wadah Konten Dinamis Tab -->
+    <section id="tab-content" class="space-y-6"></section>
+
+    <!-- Navigasi Bawah -->
+    <div class="no-print mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+      <button
+        type="button"
+        id="prev-tab-btn"
+        onclick="navigateTab(-1)"
+        class="px-4 py-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        ← Materi Sebelumnya
+      </button>
+      <button
+        type="button"
+        id="next-tab-btn"
+        onclick="navigateTab(1)"
+        class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold shadow disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        Materi Berikutnya →
+      </button>
+    </div>
+  </main>
+
+  <!-- Modal Simulasi Upload Bukti Bayar (Siswa / Orang Tua) -->
+  <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="max-w-lg w-full rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between border-b border-cyan-500/30">
+        <div>
+          <span id="upload-modal-badge" class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">Portal Pembayaran • Form Upload Bukti</span>
+          <h3 id="upload-modal-title" class="text-base font-extrabold">Upload Bukti Pembayaran SPP</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeUploadModal()"
+          class="w-8 h-8 rounded-lg bg-navy-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer"
+          aria-label="Tutup modal upload"
+        >
+          ×
+        </button>
+      </div>
+
+      <form id="sim-upload-form" onsubmit="submitSimUpload(event)" class="p-5 space-y-4 text-xs">
+        <div id="upload-modal-info" class="p-3 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60 text-slate-700 dark:text-slate-200"></div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sim-tgl-bayar" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Tanggal Transfer</label>
+            <input
+              type="date"
+              id="sim-tgl-bayar"
+              required
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label for="sim-metode" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Metode Pembayaran</label>
+            <select
+              id="sim-metode"
+              required
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+            >
+              <option value="Transfer Bank Jateng">Transfer Bank Jateng</option>
+              <option value="Transfer BRI">Transfer BRI</option>
+              <option value="QRIS Sekolah">QRIS Sekolah</option>
+              <option value="Virtual Account BSI">Virtual Account BSI</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label for="sim-file-input" class="font-bold text-slate-700 dark:text-slate-200">
+              File Bukti Bayar (JPG, JPEG, PNG, atau PDF • Maks 2 MB)
+            </label>
+            <button
+              type="button"
+              onclick="useDemoReceipt()"
+              class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 font-semibold hover:bg-indigo-100 cursor-pointer"
+            >
+              Pakai Struk Demo
+            </button>
+          </div>
+
+          <input
+            type="file"
+            id="sim-file-input"
+            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+            onchange="handleSimFileSelect(this)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-dashed border-cyan-500 text-slate-700 dark:text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-600 file:text-white file:text-xs file:font-bold hover:file:bg-cyan-500 cursor-pointer"
+          />
+
+          <p id="sim-file-error" class="hidden mt-1.5 text-rose-600 dark:text-rose-400 font-semibold"></p>
+        </div>
+
+        <!-- Area Live Preview Bukti (URL.createObjectURL / Struk SVG Demo) -->
+        <div id="sim-preview-box" class="hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-navy-950 p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="sim-preview-name" class="font-mono font-bold text-cyan-700 dark:text-cyan-300 truncate"></span>
+            <span id="sim-preview-size" class="text-slate-500 shrink-0 ml-2"></span>
+          </div>
+          <div id="sim-preview-media" class="flex justify-center max-h-56 overflow-hidden rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onclick="closeUploadModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold shadow cursor-pointer"
+          >
+            Kirim Bukti Pembayaran
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Verifikasi & Lihat Bukti Bayar (Bendahara / Siswa) -->
+  <div id="verify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="max-w-xl w-full rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between border-b border-cyan-500/30">
+        <div>
+          <span id="verify-modal-badge" class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">Pratinjau Bukti Pembayaran</span>
+          <h3 id="verify-modal-title" class="text-base font-extrabold">Detail Bukti SPP</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeVerifyModal()"
+          class="w-8 h-8 rounded-lg bg-navy-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer"
+          aria-label="Tutup modal pratinjau"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div id="verify-modal-meta" class="grid sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800"></div>
+
+        <!-- Preview Bukti Terunggah -->
+        <div id="verify-modal-media" class="flex justify-center rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 p-3 max-h-72 overflow-auto"></div>
+
+        <!-- Panel Aksi Bendahara (Muncul hanya di role bendahara & status menunggu_verifikasi) -->
+        <div id="verify-admin-actions" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div>
+            <label for="verify-note-input" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">
+              Catatan Bendahara (Wajib diisi jika menolak pembayaran)
+            </label>
+            <textarea
+              id="verify-note-input"
+              rows="2"
+              placeholder="Contoh: Foto struk buram / nominal transfer tidak sesuai tagihan."
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+            ></textarea>
+            <p id="verify-note-error" class="hidden mt-1 text-rose-600 dark:text-rose-400 font-semibold"></p>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onclick="processSimVerify('ditolak')"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer"
+            >
+              Tolak &amp; Minta Upload Ulang
+            </button>
+            <button
+              type="button"
+              onclick="processSimVerify('disetujui')"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow transition cursor-pointer"
+            >
+              Setujui (Tandai Lunas)
+            </button>
+          </div>
+        </div>
+
+        <div id="verify-readonly-footer" class="hidden flex justify-end pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onclick="closeVerifyModal()"
+            class="px-4 py-2 rounded-xl bg-navy-900 dark:bg-cyan-600 text-white font-bold cursor-pointer"
+          >
+            Tutup Pratinjau
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="no-print bg-navy-900 text-slate-300 border-t border-slate-800 py-4 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+      <span>SMK Bhakti Persada Patebon Kendal • Program Keahlian PPLG • Laravel 11 SPP Online</span>
+      <span>Disusun oleh Slamet Joyo, M.S.T., Gr.</span>
+    </div>
+  </footer>
+
+  <!-- Toast Notifikasi -->
+  <div
+    id="copy-toast"
+    class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-navy-900 text-cyan-300 border border-cyan-500/40 shadow-lg text-xs font-semibold"
+  >
+    Berhasil!
+  </div>
+
+  <script>
+    // =========================================================================
+    // DAFTAR TAB MODUL PEMBAYARAN SPP ONLINE (LARAVEL 11)
+    // =========================================================================
+    const TABS = [
+      { id: 'cover', short: '00. Sampul & Tujuan', title: 'Sampul Modul & Target Kompetensi Pra-TM LKS (5 Peran)' },
+      { id: 'bab1', short: '01. RBAC & Simulasi', title: 'BAB 1 — Matriks 5 Peran & Simulasi Live Upload + Verifikasi' },
+      { id: 'bab2', short: '02. DB, Pivot & Seeder', title: 'BAB 2 — ERD, Tabel Kelas, Pivot Orang Tua, Migration & Seeder' },
+      { id: 'bab3', short: '03. Model & Relasi', title: 'BAB 3 — Model Kelas, User (5 Role) & Modul SPP' },
+      { id: 'bab4', short: '04. Upload & Anti-IDOR', title: 'BAB 4 — Private Storage & Otorisasi Terpusat 5 Peran' },
+      { id: 'bab5', short: '05. Siswa & Orang Tua', title: 'BAB 5 — PortalSppController (Siswa & Orang Tua + Upload Aman)' },
+      { id: 'bab6', short: '06. Wali, TU & Admin', title: 'BAB 6 — Controller Wali Kelas, Bendahara TU & Master Admin' },
+      { id: 'bab7', short: '07. Route & Middleware', title: 'BAB 7 — RoleMiddleware & routes/web.php (5 Peran Eksplisit)' },
+      { id: 'bab8', short: '08. View Blade & Alpine', title: 'BAB 8 — Form Upload Alpine.js, Rekap Wali Kelas & Filter TU' },
+      { id: 'bab9', short: '09. Kuitansi FPDF', title: 'BAB 9 — Cetak Kuitansi FPDF (Audit Pengunggah & Verifikator)' },
+      { id: 'bab10', short: '10. Uji RBAC & Tantangan', title: 'BAB 10 — Pengujian Keamanan 5 Role, Troubleshooting & Tantangan' },
+    ];
+
+    let activeTab = 'cover';
+
+    // =========================================================================
+    // UTILITAS KEAMANAN TEKS, FORMATTER, SALIN KODE & STRUK DEMO SVG
+    // =========================================================================
+
+    // Mengamankan karakter HTML khusus sebelum disisipkan ke template DOM
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Format angka nominal ke format Rupiah Indonesia
+    function formatRupiah(amount) {
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    // Menghasilkan badge status pembayaran SPP yang konsisten
+    function statusBadgeHtml(status) {
+      const map = {
+        lunas: {
+          label: 'Lunas',
+          cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40',
+        },
+        menunggu_verifikasi: {
+          label: 'Menunggu Verifikasi',
+          cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/40',
+        },
+        ditolak: {
+          label: 'Ditolak',
+          cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/40',
+        },
+        belum_bayar: {
+          label: 'Belum Bayar',
+          cls: 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
+        },
+      };
+      const meta = map[status] || map.belum_bayar;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold whitespace-nowrap ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+    }
+
+    // Menampilkan toast notifikasi sementara di pojok kanan bawah
+    function showToast(message) {
+      const toast = document.getElementById('copy-toast');
+      if (!toast) return;
+      toast.textContent = message || 'Berhasil!';
+      toast.classList.remove('hidden');
+      clearTimeout(window.__sppToastTimer);
+      window.__sppToastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    // Menyalin isi blok kode ke clipboard menggunakan execCommand agar aman di dalam iframe
+    function copyCodeBlock(btn) {
+      const wrapper = btn ? btn.closest('[data-code-box]') : null;
+      const codeEl = wrapper ? wrapper.querySelector('pre code') : null;
+      if (!codeEl) return;
+
+      const text = codeEl.textContent || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+
+      try {
+        const copied = document.execCommand('copy');
+        showToast(copied ? 'Kode berhasil disalin ke clipboard!' : 'Salin manual dengan Ctrl+C / Cmd+C.');
+      } catch (e) {
+        showToast('Salin manual dengan Ctrl+C / Cmd+C.');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    // Membentuk komponen blok kode dengan tombol Salin Kode
+    function codeBlock(label, lang, rawCode) {
+      const boxId = Math.random().toString(36).slice(2, 8);
+      return `
+        <div data-code-box="${boxId}" class="my-3 rounded-xl overflow-hidden border border-slate-700/80 bg-navy-950 text-slate-100 shadow-sm">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-navy-900 border-b border-slate-800 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="shrink-0 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono uppercase text-[11px]">${escapeHtml(lang)}</span>
+              <span class="font-mono text-slate-300 truncate">${escapeHtml(label)}</span>
+            </div>
+            <button
+              type="button"
+              onclick="copyCodeBlock(this)"
+              class="shrink-0 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+            >
+              Salin Kode
+            </button>
+          </div>
+          <pre class="p-4 overflow-x-auto text-xs leading-relaxed font-mono text-slate-100"><code>${escapeHtml(rawCode)}</code></pre>
+        </div>
+      `;
+    }
+
+    // Menghasilkan pratinjau struk pembayaran demo berbasis SVG inline (tanpa URL eksternal)
+    function buildDemoReceiptSvg(item) {
+      const safe = item || {};
+      const statusText = safe.status === 'ditolak'
+        ? 'PERLU REVISI (CONTOH)'
+        : safe.status === 'lunas'
+          ? 'LUNAS TERVERIFIKASI'
+          : 'MENUNGGU VERIFIKASI';
+      const statusColor = safe.status === 'ditolak'
+        ? '#e11d48'
+        : safe.status === 'lunas'
+          ? '#059669'
+          : '#d97706';
+
+      return `
+        <svg viewBox="0 0 380 230" class="w-full max-w-sm h-auto rounded-lg shadow-sm border border-slate-200 dark:border-slate-700" role="img" aria-label="Struk demo pembayaran SPP">
+          <rect width="380" height="230" rx="10" fill="#ffffff" />
+          <rect width="380" height="48" rx="10" fill="#0b192c" />
+          <rect y="36" width="380" height="12" fill="#0b192c" />
+          <text x="190" y="23" text-anchor="middle" fill="#22d3ee" font-family="Inter, sans-serif" font-size="11" font-weight="700">BUKTI TRANSFER SPP (DEMO SVG)</text>
+          <text x="190" y="39" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="9">SMK Bhakti Persada Patebon Kendal</text>
+
+          <g font-family="Inter, sans-serif" font-size="10" fill="#334155">
+            <text x="24" y="76" fill="#64748b">No. Referensi</text>
+            <text x="130" y="76" font-family="JetBrains Mono, monospace" font-weight="700" fill="#0f172a">${escapeHtml(safe.kodePembayaran || 'PAY-DEMO-PREVIEW')}</text>
+
+            <text x="24" y="98" fill="#64748b">Nama Siswa</text>
+            <text x="130" y="98" font-weight="700" fill="#0f172a">${escapeHtml(safe.siswaName || '-')}</text>
+
+            <text x="24" y="120" fill="#64748b">Periode SPP</text>
+            <text x="130" y="120" font-weight="600" fill="#0f172a">${escapeHtml(safe.bulanLabel || '-')}</text>
+
+            <text x="24" y="142" fill="#64748b">Metode / Tgl</text>
+            <text x="130" y="142" font-weight="600" fill="#0f172a">${escapeHtml(safe.metode || '-')} • ${escapeHtml(safe.tanggalBayar || '-')}</text>
+
+            <line x1="24" y1="158" x2="356" y2="158" stroke="#cbd5e1" stroke-dasharray="4 3" />
+
+            <text x="24" y="182" font-size="11" font-weight="700" fill="#0f172a">Total Nominal</text>
+            <text x="356" y="182" text-anchor="end" font-size="14" font-weight="800" fill="#0891b2">${escapeHtml(formatRupiah(safe.nominal || 0))}</text>
+          </g>
+
+          <rect x="24" y="196" width="150" height="20" rx="5" fill="${statusColor}" fill-opacity="0.14" stroke="${statusColor}" stroke-width="1" />
+          <text x="99" y="210" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" font-weight="800" fill="${statusColor}">${statusText}</text>
+          <text x="356" y="210" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="8" fill="#94a3b8">PRIVATE STORAGE SIMULATION</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // STATE SIMULASI LIVE PEMBAYARAN SPP (5 PERAN PENGGUNA)
+    // =========================================================================
+    const SIM_USERS = {
+      siswa: {
+        role: 'siswa',
+        name: 'Ahmad Fauzi',
+        badge: 'Siswa',
+        desc: 'Login sebagai <strong>Ahmad Fauzi (NIS: 202412001 • XII PPLG 1)</strong>. Cakupan: <strong>hanya tagihan sendiri</strong>. Bisa upload bukti bayar & unduh kuitansi Lunas.',
+        userId: 101,
+      },
+      orang_tua: {
+        role: 'orang_tua',
+        name: 'H. Slamet Riyadi',
+        badge: 'Orang Tua',
+        desc: 'Login sebagai <strong>H. Slamet Riyadi (Orang Tua / Wali Murid)</strong>. Cakupan: <strong>hanya anak binaan (Ahmad Fauzi)</strong> lewat tabel pivot <code>orang_tua_siswa</code>. Bisa bayar & upload atas nama anak (audit trail otomatis mencatat pengunggah!).',
+        anakIds: [101],
+      },
+      wali_kelas: {
+        role: 'wali_kelas',
+        name: 'Budi Santoso, S.Kom.',
+        badge: 'Wali Kelas',
+        desc: 'Login sebagai <strong>Budi Santoso, S.Kom. (Wali Kelas XII PPLG 1)</strong>. Cakupan: <strong>Ahmad Fauzi & Nadia Putri (XII PPLG 1)</strong>. Raka Pratama (XI PPLG 2) otomatis disembunyikan! Akses <strong>Read-Only</strong> (pantau status, bukti & kuitansi tanpa tombol Setujui/Tolak).',
+        kelasList: ['XII PPLG 1'],
+      },
+      bendahara_tu: {
+        role: 'bendahara_tu',
+        name: 'Sri Wahyuni, S.E.',
+        badge: 'Bendahara TU',
+        desc: 'Login sebagai <strong>Sri Wahyuni, S.E. (Bendahara TU)</strong>. Cakupan: <strong>seluruh siswa lintas kelas</strong>. Berhak memeriksa bukti, filter per kelas/status, menyetujui (Lunas) atau menolak (+ catatan wajib).',
+      },
+      admin: {
+        role: 'admin',
+        name: 'Admin Sistem',
+        badge: 'Admin',
+        desc: 'Login sebagai <strong>Admin Sistem</strong>. Cakupan: <strong>akses penuh supervisi & audit trail</strong> lintas kelas + hak khusus mengelola master tarif SPP, kelas/wali kelas, relasi <code>orang_tua_siswa</code>, dan generate tagihan massal.',
+      },
+    };
+
+    let simRole = 'siswa'; // 'siswa' | 'orang_tua' | 'wali_kelas' | 'bendahara_tu' | 'admin'
+    let simAdminFilter = 'all';
+    let simKelasFilter = 'all';
+    let activeUploadId = null;
+    let activeVerifyId = null;
+    let pendingUploadMeta = null; // { kind: 'demo'|'file', name, sizeText, mime, objectUrl }
+    let paymentSeq = 5;
+
+    const SIM_TAGIHAN = [
+      {
+        id: 1,
+        userId: 101,
+        kodeTagihan: 'SPP-202607-101',
+        siswaName: 'Ahmad Fauzi',
+        nis: '202412001',
+        kelas: 'XII PPLG 1',
+        waliKelas: 'Budi Santoso, S.Kom.',
+        bulanLabel: 'Juli 2026',
+        nominal: 250000,
+        status: 'lunas',
+        kodePembayaran: 'PAY-202607-0001',
+        tanggalBayar: '2026-07-08',
+        metode: 'Transfer Bank Jateng',
+        diunggahOleh: 'H. Slamet Riyadi',
+        diunggahRole: 'Orang Tua',
+        buktiKind: 'demo',
+        buktiName: 'struk-juli-2026.svg',
+        buktiSize: 'Struk Demo',
+        buktiUrl: null,
+        buktiMime: 'image/svg+xml',
+        catatanAdmin: 'Nominal & referensi cocok.',
+        verifikator: 'Sri Wahyuni, S.E. (Bendahara TU)',
+        verifiedAt: '2026-07-09 09:15',
+      },
+      {
+        id: 2,
+        userId: 101,
+        kodeTagihan: 'SPP-202608-101',
+        siswaName: 'Ahmad Fauzi',
+        nis: '202412001',
+        kelas: 'XII PPLG 1',
+        waliKelas: 'Budi Santoso, S.Kom.',
+        bulanLabel: 'Agustus 2026',
+        nominal: 250000,
+        status: 'menunggu_verifikasi',
+        kodePembayaran: 'PAY-202608-0002',
+        tanggalBayar: '2026-08-10',
+        metode: 'QRIS Sekolah',
+        diunggahOleh: 'Ahmad Fauzi',
+        diunggahRole: 'Siswa',
+        buktiKind: 'demo',
+        buktiName: 'struk-agustus-qris.svg',
+        buktiSize: 'Struk Demo',
+        buktiUrl: null,
+        buktiMime: 'image/svg+xml',
+        catatanAdmin: '',
+        verifikator: '',
+        verifiedAt: '',
+      },
+      {
+        id: 3,
+        userId: 101,
+        kodeTagihan: 'SPP-202609-101',
+        siswaName: 'Ahmad Fauzi',
+        nis: '202412001',
+        kelas: 'XII PPLG 1',
+        waliKelas: 'Budi Santoso, S.Kom.',
+        bulanLabel: 'September 2026',
+        nominal: 250000,
+        status: 'ditolak',
+        kodePembayaran: 'PAY-202609-0003',
+        tanggalBayar: '2026-09-12',
+        metode: 'Transfer BRI',
+        diunggahOleh: 'Ahmad Fauzi',
+        diunggahRole: 'Siswa',
+        buktiKind: 'demo',
+        buktiName: 'foto-buram-sept.svg',
+        buktiSize: 'Struk Demo',
+        buktiUrl: null,
+        buktiMime: 'image/svg+xml',
+        catatanAdmin: 'Nomor referensi transfer terpotong. Mohon upload ulang bukti yang lengkap dan jelas.',
+        verifikator: 'Sri Wahyuni, S.E. (Bendahara TU)',
+        verifiedAt: '2026-09-13 10:22',
+      },
+      {
+        id: 4,
+        userId: 101,
+        kodeTagihan: 'SPP-202610-101',
+        siswaName: 'Ahmad Fauzi',
+        nis: '202412001',
+        kelas: 'XII PPLG 1',
+        waliKelas: 'Budi Santoso, S.Kom.',
+        bulanLabel: 'Oktober 2026',
+        nominal: 250000,
+        status: 'belum_bayar',
+        kodePembayaran: '',
+        tanggalBayar: '',
+        metode: '',
+        diunggahOleh: '',
+        diunggahRole: '',
+        buktiKind: '',
+        buktiName: '',
+        buktiSize: '',
+        buktiUrl: null,
+        buktiMime: '',
+        catatanAdmin: '',
+        verifikator: '',
+        verifiedAt: '',
+      },
+      {
+        id: 5,
+        userId: 102,
+        kodeTagihan: 'SPP-202608-102',
+        siswaName: 'Nadia Putri',
+        nis: '202412002',
+        kelas: 'XII PPLG 1',
+        waliKelas: 'Budi Santoso, S.Kom.',
+        bulanLabel: 'Agustus 2026',
+        nominal: 250000,
+        status: 'lunas',
+        kodePembayaran: 'PAY-202608-0004',
+        tanggalBayar: '2026-08-05',
+        metode: 'Virtual Account BSI',
+        diunggahOleh: 'Nadia Putri',
+        diunggahRole: 'Siswa',
+        buktiKind: 'demo',
+        buktiName: 'va-bsi-nadia-agt.svg',
+        buktiSize: 'Struk Demo',
+        buktiUrl: null,
+        buktiMime: 'image/svg+xml',
+        catatanAdmin: 'Lunas terverifikasi mutasi rekening.',
+        verifikator: 'Sri Wahyuni, S.E. (Bendahara TU)',
+        verifiedAt: '2026-08-06 08:40',
+      },
+      {
+        id: 6,
+        userId: 103,
+        kodeTagihan: 'SPP-202608-103',
+        siswaName: 'Raka Pratama',
+        nis: '202511014',
+        kelas: 'XI PPLG 2',
+        waliKelas: 'Dina Kartika, S.Pd.',
+        bulanLabel: 'Agustus 2026',
+        nominal: 225000,
+        status: 'menunggu_verifikasi',
+        kodePembayaran: 'PAY-202608-0005',
+        tanggalBayar: '2026-08-11',
+        metode: 'Transfer Bank Jateng',
+        diunggahOleh: 'Ibu Rina (Wali Raka)',
+        diunggahRole: 'Orang Tua',
+        buktiKind: 'demo',
+        buktiName: 'struk-raka-xi-pplg2.svg',
+        buktiSize: 'Struk Demo',
+        buktiUrl: null,
+        buktiMime: 'image/svg+xml',
+        catatanAdmin: '',
+        verifikator: '',
+        verifiedAt: '',
+      },
+    ];
+
+    // =========================================================================
+    // KONTEN PER TAB
+    // =========================================================================
+    function renderCover() {
+      const targetItems = [
+        'Merancang skema database <strong>5 peran pengguna</strong>: <code>siswa</code>, <code>orang_tua</code> (pivot <code>orang_tua_siswa</code>), <code>wali_kelas</code> (<code>kelas.wali_kelas_id</code>), <code>bendahara_tu</code>, dan <code>admin</code>.',
+        'Menguasai <strong>upload file aman</strong> di Laravel 11: <code>enctype="multipart/form-data"</code>, validasi MIME/ukuran (<code>jpg,jpeg,png,pdf</code>, maks 2 MB), serta <strong>hapus file lama</strong> saat upload ulang.',
+        'Menerapkan <strong>Private Disk + Otorisasi Terpusat Anti-IDOR</strong> (<code>bisaDiaksesOleh()</code>) agar file bukti dan kuitansi terkunci ketat sesuai hak masing-masing dari 5 peran.',
+        'Mengimplementasikan <strong>Workflow Status &amp; Audit Trail Ganda</strong> (mencatat <code>diunggah_oleh</code> dari Siswa/Orang Tua serta <code>diverifikasi_oleh</code> dari Bendahara TU/Admin) dengan <code>DB::transaction()</code> + <code>lockForUpdate()</code>.',
+        'Membangun <strong>monitoring Read-Only per kelas binaan</strong> untuk Wali Kelas serta <strong>multi-filter server-side</strong> (status, kelas, tanggal, kata kunci) untuk Bendahara TU &amp; Admin.',
+        'Menerbitkan <strong>Kuitansi PDF resmi (FPDF)</strong> yang menampilkan identitas kelas, pengunggah bukti, dan pejabat verifikator khusus tagihan <strong>Lunas</strong>.',
+      ];
+
+      return `
+        <div class="rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-cyan-900 text-white p-6 sm:p-10 shadow-lg border border-cyan-500/30">
+          <div class="inline-block px-3 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-4">
+            Modul Lanjutan Pra-TM LKS Web Design 2027 • Multi-Role RBAC (5 Pengguna)
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight mb-3">
+            Sistem Pembayaran SPP Online: 5 Peran Pengguna, Upload Bukti Aman &amp; Audit Trail
+          </h2>
+          <p class="text-slate-200 text-sm sm:text-base max-w-3xl mb-6">
+            Studi kasus lengkap berstandar LKS dengan <strong>RBAC 5 Peran</strong> (<strong>Siswa, Orang Tua, Wali Kelas, Bendahara TU, Admin</strong>), manajemen <strong>upload file privat</strong>, <strong>verifikasi atomik</strong>, dan <strong>Kuitansi FPDF</strong>.
+          </p>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Satuan Pendidikan</div>
+              <div class="font-bold text-sm mt-0.5">SMK Bhakti Persada Patebon Kendal</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">5 Peran Pengguna</div>
+              <div class="font-bold text-sm mt-0.5">Siswa, Orang Tua, Wali Kelas, Bendahara TU &amp; Admin</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Pola LKS Utama</div>
+              <div class="font-bold text-sm mt-0.5">RBAC + Upload Privat + Approval</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-cyan-300 font-semibold">Pengajar</div>
+              <div class="font-bold text-sm mt-0.5">Slamet Joyo, M.S.T., Gr.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mb-3">Kompetensi Inti yang Dikuasai Siswa</h3>
+            <ul class="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+              ${targetItems.map((item, idx) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-bold text-xs flex items-center justify-center mt-0.5">${idx + 1}</span>
+                  <span>${item}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Kekuatan Arsitektur 5 Peran</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Mengelola <strong>5 level akses berbeda</strong> dalam 1 aplikasi melatih ketelitian siswa pada <strong>relasi Many-to-Many (<code>orang_tua_siswa</code>)</strong>, <strong>cakupan per-kelas (<code>wali_kelas</code>)</strong>, <strong>pemisahan tugas verifikasi keuangan (<code>bendahara_tu</code>)</strong>, dan <strong>supervisi master data (<code>admin</code>)</strong> — skenario emas saat diuji juri LKS!
+            </p>
+            <button
+              type="button"
+              onclick="renderTab('bab1')"
+              class="w-full py-2.5 px-4 rounded-xl bg-navy-900 dark:bg-cyan-600 hover:bg-navy-800 dark:hover:bg-cyan-500 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Coba Simulasi 5 Peran BAB 1 →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab1() {
+      const rbacMatrix = [
+        ['Siswa', 'siswa', 'Tagihan miliknya sendiri', '✓ Ya', '✕ Tidak', '✓ Milik sendiri', '✕ Tidak'],
+        ['Orang Tua', 'orang_tua', 'Anak binaan (pivot orang_tua_siswa)', '✓ Ya (a.n. anak)', '✕ Tidak', '✓ Milik anaknya', '✕ Tidak'],
+        ['Wali Kelas', 'wali_kelas', 'Siswa di kelas binaannya saja', '✕ Read-Only', '✕ Read-Only', '✓ Kelas binaan', '✕ Tidak'],
+        ['Bendahara TU', 'bendahara_tu', 'Semua siswa lintas kelas', '✕ Tidak', '✓ Setujui / Tolak', '✓ Semua siswa', 'Hapus belum lunas'],
+        ['Admin', 'admin', 'Semua siswa & master sistem', '✕ Tidak', '✓ Supervisi / Verif', '✓ Semua siswa', '✓ Tarif, Kelas, Akun'],
+      ];
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Pahami &amp; Simulasikan</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 1 — Matriks RBAC 5 Pengguna &amp; Simulasi Live</h2>
+          </div>
+
+          <!-- Tabel Matriks Hak Akses 5 Role -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left text-xs border-collapse min-w-[700px]">
+              <thead class="bg-navy-900 text-white">
+                <tr>
+                  <th class="p-2.5">Pengguna</th>
+                  <th class="p-2.5 font-mono">role</th>
+                  <th class="p-2.5">Cakupan Data (Anti-IDOR)</th>
+                  <th class="p-2.5">Upload Bukti</th>
+                  <th class="p-2.5">Verifikasi</th>
+                  <th class="p-2.5">Lihat Bukti &amp; PDF</th>
+                  <th class="p-2.5">Kelola Master</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-navy-900">
+                ${rbacMatrix.map(([u, r, scope, up, ver, pdf, mst]) => `
+                  <tr>
+                    <td class="p-2.5 font-bold text-navy-900 dark:text-white">${u}</td>
+                    <td class="p-2.5 font-mono text-[11px] text-cyan-700 dark:text-cyan-300">${r}</td>
+                    <td class="p-2.5">${scope}</td>
+                    <td class="p-2.5 font-semibold">${up}</td>
+                    <td class="p-2.5 font-semibold">${ver}</td>
+                    <td class="p-2.5 font-semibold">${pdf}</td>
+                    <td class="p-2.5 font-semibold">${mst}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Simulasi Interaktif 5 Peran -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-navy-950 border border-cyan-500/40 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+                  Simulator Live RBAC (100% di Browser)
+                </span>
+                <h3 class="text-lg font-extrabold text-navy-900 dark:text-white mt-1">
+                  Ganti Peran untuk Menguji Cakupan Data &amp; Hak Akses
+                </h3>
+              </div>
+
+              <!-- Toggle 5 Peran -->
+              <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200 dark:bg-navy-900 border border-slate-300 dark:border-slate-700">
+                <button type="button" id="role-btn-siswa" onclick="switchSimRole('siswa')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Siswa</button>
+                <button type="button" id="role-btn-orang_tua" onclick="switchSimRole('orang_tua')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Orang Tua</button>
+                <button type="button" id="role-btn-wali_kelas" onclick="switchSimRole('wali_kelas')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Wali Kelas</button>
+                <button type="button" id="role-btn-bendahara_tu" onclick="switchSimRole('bendahara_tu')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Bendahara TU</button>
+                <button type="button" id="role-btn-admin" onclick="switchSimRole('admin')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">Admin</button>
+              </div>
+            </div>
+
+            <!-- Banner Info Akun Aktif -->
+            <div id="sim-role-banner" class="text-[11px] text-slate-700 dark:text-slate-200 bg-white dark:bg-navy-900 border border-cyan-300/60 dark:border-cyan-800 rounded-xl px-3.5 py-2.5"></div>
+
+            <!-- Statistik Ringkas Simulasi -->
+            <div id="sim-stats-row" class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+
+            <!-- Bilah Filter Khusus Bendahara TU & Admin (serta status untuk Wali Kelas) -->
+            <div id="sim-admin-filters" class="hidden flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5" id="sim-status-filter-btns">
+                <button type="button" data-st="all" onclick="setSimAdminFilter('all')" class="sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Semua</button>
+                <button type="button" data-st="menunggu_verifikasi" onclick="setSimAdminFilter('menunggu_verifikasi')" class="sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Perlu Verifikasi</button>
+                <button type="button" data-st="lunas" onclick="setSimAdminFilter('lunas')" class="sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Lunas</button>
+                <button type="button" data-st="ditolak" onclick="setSimAdminFilter('ditolak')" class="sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Ditolak</button>
+                <button type="button" data-st="belum_bayar" onclick="setSimAdminFilter('belum_bayar')" class="sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Belum Bayar</button>
+              </div>
+              <div id="sim-kelas-filter-wrap" class="hidden items-center gap-2 text-xs">
+                <label for="sim-kelas-filter" class="font-bold text-slate-600 dark:text-slate-300">Filter Kelas:</label>
+                <select
+                  id="sim-kelas-filter"
+                  onchange="setSimKelasFilter(this.value)"
+                  class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-100"
+                >
+                  <option value="all">Semua Kelas</option>
+                  <option value="XII PPLG 1">XII PPLG 1</option>
+                  <option value="XI PPLG 2">XI PPLG 2</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tabel Simulasi -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-900">
+              <table class="w-full text-left text-xs border-collapse min-w-[740px]">
+                <thead class="bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    <th class="p-3">Siswa / Kelas / Bulan</th>
+                    <th class="p-3">Nominal</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3">Bukti, Pengunggah &amp; Catatan</th>
+                    <th class="p-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-tbody" class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab2() {
+      const migrationCode = `<?php
+// database/migrations/2026_01_01_000001_create_spp_tables.php
+
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\\Support\\Facades\\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // 1. Tambah kolom role (5 peran) & kelas_id pada tabel users (bisa di migration terpisah)
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('username', 50)->unique()->after('name');
+            $table->string('nis', 30)->nullable()->unique()->after('username');
+            $table->enum('role', ['siswa', 'orang_tua', 'wali_kelas', 'bendahara_tu', 'admin'])
+                  ->default('siswa')
+                  ->after('nis');
+        });
+
+        // 2. Master Kelas & relasi ke Wali Kelas (users.id)
+        Schema::create('kelas', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama_kelas', 50)->unique(); // mis. XII PPLG 1
+            $table->string('tingkat', 10);              // X, XI, XII
+            $table->foreignId('wali_kelas_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+        });
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreignId('kelas_id')->nullable()->after('role')->constrained('kelas')->nullOnDelete();
+        });
+
+        // 3. Pivot Many-to-Many: 1 Orang Tua bisa memiliki >1 anak siswa
+        Schema::create('orang_tua_siswa', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('orang_tua_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('siswa_id')->constrained('users')->cascadeOnDelete();
+            $table->string('hubungan', 30)->default('Orang Tua'); // Ayah/Ibu/Wali
+            $table->timestamps();
+            $table->unique(['orang_tua_id', 'siswa_id']);
+        });
+
+        // 4. Master tarif SPP per tingkat & tahun ajaran
+        Schema::create('spp_tarifs', function (Blueprint $table) {
+            $table->id();
+            $table->string('tahun_ajaran', 15);
+            $table->string('tingkat', 10);
+            $table->unsignedInteger('nominal');
+            $table->timestamps();
+            $table->unique(['tahun_ajaran', 'tingkat']);
+        });
+
+        // 5. Tagihan SPP bulanan per siswa
+        Schema::create('spp_tagihans', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('spp_tarif_id')->constrained('spp_tarifs')->restrictOnDelete();
+            $table->string('kode_tagihan', 30)->unique();
+            $table->unsignedTinyInteger('bulan');
+            $table->unsignedSmallInteger('tahun');
+            $table->unsignedInteger('nominal');
+            $table->enum('status', ['belum_bayar', 'menunggu_verifikasi', 'lunas', 'ditolak'])
+                  ->default('belum_bayar');
+            $table->timestamps();
+            $table->unique(['user_id', 'bulan', 'tahun']);
+        });
+
+        // 6. Transaksi pembayaran + audit ganda (diunggah_oleh & diverifikasi_oleh)
+        Schema::create('spp_pembayarans', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('spp_tagihan_id')->constrained('spp_tagihans')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete(); // pemilik tagihan (siswa)
+            $table->foreignId('diunggah_oleh')->constrained('users')->restrictOnDelete(); // siswa atau orang_tua
+            $table->string('kode_pembayaran', 30)->unique();
+            $table->date('tanggal_bayar');
+            $table->string('metode_bayar', 50);
+            $table->unsignedInteger('nominal_bayar');
+            $table->string('bukti_bayar');
+            $table->enum('status', ['menunggu_verifikasi', 'disetujui', 'ditolak'])
+                  ->default('menunggu_verifikasi');
+            $table->text('catatan_admin')->nullable();
+            $table->foreignId('diverifikasi_oleh')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('diverifikasi_pada')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('spp_pembayarans');
+        Schema::dropIfExists('spp_tagihans');
+        Schema::dropIfExists('spp_tarifs');
+        Schema::dropIfExists('orang_tua_siswa');
+        Schema::table('users', fn (Blueprint $table) => $table->dropConstrainedForeignId('kelas_id'));
+        Schema::dropIfExists('kelas');
+    }
+};`;
+
+      const seederCode = `<?php
+// database/seeders/SppSeeder.php
+
+namespace Database\\Seeders;
+
+use App\\Models\\Kelas;
+use App\\Models\\SppTagihan;
+use App\\Models\\SppTarif;
+use App\\Models\\User;
+use Illuminate\\Database\\Seeder;
+use Illuminate\\Support\\Facades\\Hash;
+
+class SppSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $pw = Hash::make('password123');
+
+        // 1. Admin & Bendahara TU
+        User::firstOrCreate(['username' => 'admin'], [
+            'name' => 'Admin Sistem', 'email' => 'admin@smkbp.sch.id',
+            'role' => 'admin', 'password' => $pw,
+        ]);
+
+        User::firstOrCreate(['username' => 'bendahara'], [
+            'name' => 'Sri Wahyuni, S.E.', 'email' => 'bendahara@smkbp.sch.id',
+            'role' => 'bendahara_tu', 'password' => $pw,
+        ]);
+
+        // 2. Wali Kelas & Data Kelas
+        $waliXii = User::firstOrCreate(['username' => 'wali_xiipplg1'], [
+            'name' => 'Budi Santoso, S.Kom.', 'email' => 'budi@smkbp.sch.id',
+            'role' => 'wali_kelas', 'password' => $pw,
+        ]);
+        $waliXi = User::firstOrCreate(['username' => 'wali_xipplg2'], [
+            'name' => 'Dina Kartika, S.Pd.', 'email' => 'dina@smkbp.sch.id',
+            'role' => 'wali_kelas', 'password' => $pw,
+        ]);
+
+        $kelasXii = Kelas::firstOrCreate(['nama_kelas' => 'XII PPLG 1'], ['tingkat' => 'XII', 'wali_kelas_id' => $waliXii->id]);
+        $kelasXi  = Kelas::firstOrCreate(['nama_kelas' => 'XI PPLG 2'],  ['tingkat' => 'XI',  'wali_kelas_id' => $waliXi->id]);
+
+        // 3. Siswa (lintas kelas untuk uji Anti-IDOR)
+        $ahmad = User::firstOrCreate(['username' => 'ahmad'], [
+            'name' => 'Ahmad Fauzi', 'email' => 'ahmad@smkbp.sch.id', 'nis' => '202412001',
+            'role' => 'siswa', 'kelas_id' => $kelasXii->id, 'password' => $pw,
+        ]);
+        $nadia = User::firstOrCreate(['username' => 'nadia'], [
+            'name' => 'Nadia Putri', 'email' => 'nadia@smkbp.sch.id', 'nis' => '202412002',
+            'role' => 'siswa', 'kelas_id' => $kelasXii->id, 'password' => $pw,
+        ]);
+        $raka = User::firstOrCreate(['username' => 'raka'], [
+            'name' => 'Raka Pratama', 'email' => 'raka@smkbp.sch.id', 'nis' => '202511014',
+            'role' => 'siswa', 'kelas_id' => $kelasXi->id, 'password' => $pw,
+        ]);
+
+        // 4. Orang Tua & Relasi Pivot orang_tua_siswa
+        $ortuAhmad = User::firstOrCreate(['username' => 'ortu_ahmad'], [
+            'name' => 'H. Slamet Riyadi', 'email' => 'slamet.ortu@smkbp.sch.id',
+            'role' => 'orang_tua', 'password' => $pw,
+        ]);
+        $ortuAhmad->anakBinaan()->syncWithoutDetaching([$ahmad->id => ['hubungan' => 'Ayah']]);
+
+        // 5. Tarif & Tagihan Awal
+        $tarifXii = SppTarif::firstOrCreate(['tahun_ajaran' => '2026/2027', 'tingkat' => 'XII'], ['nominal' => 250000]);
+        $tarifXi  = SppTarif::firstOrCreate(['tahun_ajaran' => '2026/2027', 'tingkat' => 'XI'],  ['nominal' => 225000]);
+
+        foreach ([$ahmad, $nadia] as $s) {
+            foreach ([7, 8, 9, 10] as $b) {
+                SppTagihan::firstOrCreate(
+                    ['user_id' => $s->id, 'bulan' => $b, 'tahun' => 2026],
+                    ['spp_tarif_id' => $tarifXii->id, 'kode_tagihan' => sprintf('SPP-2026%02d-%03d', $b, $s->id), 'nominal' => $tarifXii->nominal, 'status' => 'belum_bayar']
+                );
+            }
+        }
+        SppTagihan::firstOrCreate(
+            ['user_id' => $raka->id, 'bulan' => 8, 'tahun' => 2026],
+            ['spp_tarif_id' => $tarifXi->id, 'kode_tagihan' => sprintf('SPP-202608-%03d', $raka->id), 'nominal' => $tarifXi->nominal, 'status' => 'belum_bayar']
+        );
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Desain Database 5 Peran &amp; Seeder Demo</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 2 — ERD, Tabel Kelas, Pivot Orang Tua &amp; Seeder (<code>migrate:fresh --seed</code>)</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Keunggulan desain satu tabel <code>users</code> + kolom <code>role</code> adalah cukup <strong>1 guard <code>web</code></strong> untuk login 5 peran, lalu dipetakan lewat relasi <code>kelas.wali_kelas_id</code> dan tabel pivot <code>orang_tua_siswa</code>. Kolom <code>diunggah_oleh</code> mencatat apakah bukti diunggah oleh siswa atau orang tuanya!
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-navy-950 text-cyan-100 font-mono text-xs overflow-x-auto border border-cyan-500/30">
+            <div class="text-cyan-400 font-bold mb-2">Diagram ERD Pembayaran SPP Online (5 Peran Pengguna)</div>
+            <pre class="leading-relaxed">users (id, username, nis, role[siswa|orang_tua|wali_kelas|bendahara_tu|admin], kelas_id)
+  ├── [1:N] kelas.wali_kelas_id ────► kelas (id, nama_kelas, tingkat, wali_kelas_id)
+  ├── [M:N] orang_tua_siswa ────────► (orang_tua_id, siswa_id, hubungan)
+  └── [1:N] spp_tagihans (id, user_id, spp_tarif_id, kode_tagihan, bulan, tahun, nominal, status)
+                └── [1:N] spp_pembayarans (id, spp_tagihan_id, user_id, diunggah_oleh, bukti_bayar,
+                                           status, catatan_admin, diverifikasi_oleh, diverifikasi_pada)</pre>
+          </div>
+
+          ${codeBlock('Terminal — Buat Migration & Seeder', 'bash', 'php artisan make:migration create_spp_tables && php artisan make:seeder SppSeeder')}
+          ${codeBlock('database/migrations/2026_01_01_000001_create_spp_tables.php', 'php', migrationCode)}
+          ${codeBlock('database/seeders/SppSeeder.php (5 Akun Demo Siap Uji LKS)', 'php', seederCode)}
+          ${codeBlock('Terminal — Jalankan Reset & Seed 1 Perintah', 'bash', 'php artisan migrate:fresh --seed')}
+        </div>
+      `;
+    }
+
+    function renderBab3() {
+      const modelsCode = `<?php
+// app/Models/Kelas.php
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Model;
+
+class Kelas extends Model
+{
+    protected $table = 'kelas';
+    protected $fillable = ['nama_kelas', 'tingkat', 'wali_kelas_id'];
+
+    public function waliKelas()
+    {
+        return $this->belongsTo(User::class, 'wali_kelas_id');
+    }
+
+    public function siswas()
+    {
+        return $this->hasMany(User::class, 'kelas_id')->where('role', 'siswa');
+    }
+}
+
+// Tambahan relasi pada app/Models/User.php
+public function kelas()
+{
+    return $this->belongsTo(Kelas::class, 'kelas_id');
+}
+
+public function kelasBinaan()
+{
+    return $this->hasMany(Kelas::class, 'wali_kelas_id');
+}
+
+// Relasi Many-to-Many khusus Orang Tua -> Anak (siswa)
+public function anakBinaan()
+{
+    return $this->belongsToMany(User::class, 'orang_tua_siswa', 'orang_tua_id', 'siswa_id')
+        ->withPivot('hubungan')
+        ->withTimestamps();
+}
+
+// Relasi kebalikannya: Siswa -> Daftar Orang Tua
+public function orangTua()
+{
+    return $this->belongsToMany(User::class, 'orang_tua_siswa', 'siswa_id', 'orang_tua_id')
+        ->withPivot('hubungan')
+        ->withTimestamps();
+}
+
+// app/Models/SppTagihan.php (tambahkan relasi & helper otorisasi 5 peran)
+public function siswa()
+{
+    return $this->belongsTo(User::class, 'user_id');
+}
+
+public function pembayaranTerbaru()
+{
+    return $this->hasOne(SppPembayaran::class, 'spp_tagihan_id')->latestOfMany();
+}
+
+public function getNamaBulanAttribute(): string
+{
+    $daftar = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+    return ($daftar[$this->bulan] ?? '-') . ' ' . $this->tahun;
+}
+
+// Cek otorisasi terpusat untuk 5 peran (dipakai Controller, Bukti & FPDF!)
+public function bisaDiaksesOleh(User $user): bool
+{
+// app/Models/SppPembayaran.php (relasi tagihan, siswa, pengunggah & verifikator)
+public function tagihan()
+{
+    return $this->belongsTo(SppTagihan::class, 'spp_tagihan_id');
+}
+
+public function siswa()
+{
+    return $this->belongsTo(User::class, 'user_id');
+}
+
+public function pengunggah()
+{
+    return $this->belongsTo(User::class, 'diunggah_oleh');
+}
+
+public function verifikator()
+{
+    return $this->belongsTo(User::class, 'diverifikasi_oleh');
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Eloquent ORM &amp; Central Authorization</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 3 — Model <code>Kelas</code>, Relasi <code>User</code> (5 Role) &amp; Helper <code>bisaDiaksesOleh()</code></h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Menaruh aturan akses 5 peran dalam satu method <code>bisaDiaksesOleh(User $user)</code> memakai ekspresi PHP 8 <code>match</code> membuat aturan Anti-IDOR konsisten di seluruh aplikasi (portal, preview bukti privat, maupun cetak kuitansi FPDF).
+            </p>
+          </div>
+          ${codeBlock('Terminal — Buat Model Kelas, SppTarif, SppTagihan & SppPembayaran', 'bash', 'php artisan make:model Kelas && php artisan make:model SppTarif && php artisan make:model SppTagihan && php artisan make:model SppPembayaran')}
+          ${codeBlock('Model Kelas, Relasi User, SppTagihan::bisaDiaksesOleh() & SppPembayaran', 'php', modelsCode)}
+        </div>
+      `;
+    }
+
+    function renderBab4() {
+      const storageLink = `# Hanya untuk mode PUBLIC disk (gambar produk/katalog umum)
+php artisan storage:link`;
+
+      const privateDisk = `// REKOMENDASI KEAMANAN LKS untuk Bukti Bayar / Dokumen Pribadi:
+// Simpan di disk 'local' (PRIVATE: storage/app/private/bukti-spp/... di Laravel 11)
+$path = $request->file('bukti_bayar')->store('bukti-spp', 'local');
+
+// Streaming lewat Controller dengan pengecekan terpusat 5 PERAN (Anti-IDOR):
+public function showBukti($pembayaranId)
+{
+    $pembayaran = SppPembayaran::with('tagihan.siswa')->findOrFail($pembayaranId);
+    $user = auth()->user();
+
+    // Otomatis memvalidasi: siswa pemilik, orang_tua anak, wali_kelas binaan, bendahara_tu, atau admin!
+    abort_unless(
+        $pembayaran->tagihan && $pembayaran->tagihan->bisaDiaksesOleh($user),
+        403,
+        'Anda tidak berhak mengakses bukti pembayaran ini.'
+    );
+
+    abort_unless(Storage::disk('local')->exists($pembayaran->bukti_bayar), 404, 'File tidak ditemukan.');
+
+    return Storage::disk('local')->response($pembayaran->bukti_bayar);
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Keamanan Upload File &amp; Anti-IDOR 5 Peran</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 4 — Private Storage &amp; Otorisasi Bukti Bayar 5 Peran</h2>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
+              <h3 class="font-bold text-sm text-amber-900 dark:text-amber-300">Public Disk (<code>storage:link</code>)</h3>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                Bahaya untuk dokumen keuangan! Orang tua atau siswa dari kelas lain bisa menebak URL <code>/storage/bukti-spp/xxx.jpg</code> tanpa melewati pengecekan relasi <code>orang_tua_siswa</code> maupun <code>wali_kelas</code>.
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
+              <h3 class="font-bold text-sm text-emerald-900 dark:text-emerald-300">Private Disk (<code>local</code>) + <code>bisaDiaksesOleh()</code></h3>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                File tidak punya URL publik. Setiap akses wajib lewat route <code>/spp/bukti/{pembayaran}</code> dan lolos verifikasi peran <code>siswa</code>, <code>orang_tua</code>, <code>wali_kelas</code>, <code>bendahara_tu</code>, atau <code>admin</code>.
+              </p>
+            </div>
+          </div>
+
+          ${codeBlock('Symlink (hanya untuk aset publik)', 'bash', storageLink)}
+          ${codeBlock('Streaming File Privat & Anti-IDOR 5 Peran', 'php', privateDisk)}
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 text-xs space-y-2">
+            <div class="font-bold text-navy-900 dark:text-cyan-300">5 Aturan Emas Upload File di Laravel 11:</div>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
+              <li>Wajib <code>enctype="multipart/form-data"</code> pada tag <code>&lt;form&gt;</code>.</li>
+              <li>Validasi server: <code>'bukti_bayar' =&gt; 'required|file|mimes:jpg,jpeg,png,pdf|max:2048'</code>.</li>
+              <li>Gunakan <code>store('bukti-spp', 'local')</code> agar nama file diacak aman.</li>
+              <li>Hapus file lama via <code>Storage::disk('local')-&gt;delete($pathLama)</code> saat upload ulang atau hapus data.</li>
+              <li>Jika <code>DB::transaction()</code> gagal, rollback fisik file baru di blok <code>catch</code> agar tidak menjadi file yatim.</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBab5() {
+      const portalController = `<?php
+// app/Http/Controllers/PortalSppController.php
+// Dipakai bersama oleh 2 peran: 'siswa' (tagihan sendiri) & 'orang_tua' (anak binaan)
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\SppPembayaran;
+use App\\Models\\SppTagihan;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Storage;
+
+class PortalSppController extends Controller
+{
+    // Daftar ID siswa yang boleh dilihat/dibayar user login
+    private function getTargetSiswaIds(): array
+    {
+        $user = auth()->user();
+        if ($user->role === 'siswa') {
+            return [$user->id];
+        }
+        if ($user->role === 'orang_tua') {
+            return $user->anakBinaan()->pluck('users.id')->all();
+        }
+        return [];
+    }
+
+    public function index()
+    {
+        $targetIds = $this->getTargetSiswaIds();
+
+        $tagihans = SppTagihan::with(['siswa.kelas', 'pembayaranTerbaru.pengunggah', 'pembayaranTerbaru.verifikator'])
+            ->whereIn('user_id', $targetIds)
+            ->orderBy('user_id')
+            ->orderBy('tahun', 'desc')
+            ->orderBy('bulan', 'asc')
+            ->get();
+
+        $totalLunas = $tagihans->where('status', 'lunas')->sum('nominal');
+        $totalTunggakan = $tagihans->whereIn('status', ['belum_bayar', 'ditolak'])->sum('nominal');
+
+        return view('portal.spp.index', compact('tagihans', 'totalLunas', 'totalTunggakan'));
+    }
+
+    public function store(Request $request, $tagihanId)
+    {
+        $targetIds = $this->getTargetSiswaIds();
+
+        // Anti-IDOR: hanya siswa pemilik atau orang tua dari siswa tersebut!
+        $tagihan = SppTagihan::whereIn('user_id', $targetIds)->findOrFail($tagihanId);
+
+        if (!in_array($tagihan->status, ['belum_bayar', 'ditolak'], true)) {
+            return back()->with('error', 'Tagihan ini sedang diproses atau sudah lunas.');
+        }
+
+        $validated = $request->validate([
+            'tanggal_bayar' => 'required|date|before_or_equal:today',
+            'metode_bayar'  => 'required|string|max:50',
+            'bukti_bayar'   => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ]);
+
+        $pathBaru = $request->file('bukti_bayar')->store('bukti-spp', 'local');
+
+        try {
+            DB::transaction(function () use ($tagihan, $validated, $pathBaru) {
+                $pembayaranLama = SppPembayaran::where('spp_tagihan_id', $tagihan->id)
+                    ->where('status', 'ditolak')
+                    ->latest()
+                    ->first();
+
+                $urutan = SppPembayaran::whereDate('created_at', today())->count() + 1;
+                $kode = 'PAY-' . now()->format('Ymd') . '-' . str_pad((string) $urutan, 4, '0', STR_PAD_LEFT);
+
+                SppPembayaran::create([
+                    'spp_tagihan_id'  => $tagihan->id,
+                    'user_id'         => $tagihan->user_id, // pemilik tagihan (siswa)
+                    'diunggah_oleh'   => auth()->id(),      // audit: siswa ATAU orang_tua!
+                    'kode_pembayaran' => $kode,
+                    'tanggal_bayar'   => $validated['tanggal_bayar'],
+                    'metode_bayar'    => $validated['metode_bayar'],
+                    'nominal_bayar'   => $tagihan->nominal, // wajib dari DB, bukan input form
+                    'bukti_bayar'     => $pathBaru,
+                    'status'          => 'menunggu_verifikasi',
+                ]);
+
+                $tagihan->update(['status' => 'menunggu_verifikasi']);
+
+                if ($pembayaranLama && $pembayaranLama->bukti_bayar) {
+                    Storage::disk('local')->delete($pembayaranLama->bukti_bayar);
+                }
+            });
+        } catch (\\Throwable $e) {
+            Storage::disk('local')->delete($pathBaru);
+            throw $e;
+        }
+
+        return redirect()->route('portal.spp.index')
+            ->with('success', 'Bukti pembayaran berhasil dikirim & menunggu verifikasi Bendahara TU.');
+    }
+
+    // Streaming file bukti aman untuk 5 peran
+    public function showBukti($pembayaranId)
+    {
+        $pembayaran = SppPembayaran::with('tagihan.siswa')->findOrFail($pembayaranId);
+        abort_unless($pembayaran->tagihan && $pembayaran->tagihan->bisaDiaksesOleh(auth()->user()), 403);
+        abort_unless(Storage::disk('local')->exists($pembayaran->bukti_bayar), 404);
+
+        return Storage::disk('local')->response($pembayaran->bukti_bayar);
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Backend Portal Siswa &amp; Orang Tua</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 5 — <code>PortalSppController</code> (1 Controller untuk Siswa &amp; Orang Tua)</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Tidak perlu duplikasi Controller! Cukup gunakan helper <code>getTargetSiswaIds()</code> untuk mengunci query: jika <code>siswa</code> hanya ID sendiri, jika <code>orang_tua</code> semua ID anaknya di pivot <code>orang_tua_siswa</code>. Kolom <code>diunggah_oleh</code> otomatis menyimpan siapa yang benar-benar mengunggah struk.
+            </p>
+          </div>
+          ${codeBlock('Terminal', 'bash', 'php artisan make:controller PortalSppController')}
+          ${codeBlock('app/Http/Controllers/PortalSppController.php', 'php', portalController)}
+        </div>
+      `;
+    }
+
+    function renderBab6() {
+      const waliController = `<?php
+// app/Http/Controllers/WaliKelasSppController.php (READ-ONLY khusus kelas binaan!)
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\SppTagihan;
+use Illuminate\\Http\\Request;
+
+class WaliKelasSppController extends Controller
+{
+    public function index(Request $request)
+    {
+        $kelasIds = auth()->user()->kelasBinaan()->pluck('id');
+
+        $tagihans = SppTagihan::with(['siswa.kelas', 'pembayaranTerbaru.pengunggah', 'pembayaranTerbaru.verifikator'])
+            ->whereHas('siswa', fn ($q) => $q->whereIn('kelas_id', $kelasIds))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $kw = '%' . $request->cari . '%';
+                $q->whereHas('siswa', fn ($u) => $u->where('name', 'like', $kw)->orWhere('nis', 'like', $kw));
+            })
+            ->orderBy('status')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('wali.spp.index', compact('tagihans'));
+    }
+}`;
+
+      const tuController = `<?php
+// app/Http/Controllers/TuSppController.php (Bendahara TU & Admin — Verifikasi + Filter Kelas)
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\Kelas;
+use App\\Models\\SppPembayaran;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Storage;
+
+class TuSppController extends Controller
+{
+    public function index(Request $request)
+    {
+        $kelasList = Kelas::orderBy('nama_kelas')->get();
+
+        $pembayarans = SppPembayaran::with(['siswa.kelas', 'tagihan', 'pengunggah', 'verifikator'])
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('kelas_id'), function ($q) use ($request) {
+                $q->whereHas('siswa', fn ($u) => $u->where('kelas_id', $request->kelas_id));
+            })
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $kw = '%' . $request->cari . '%';
+                $q->where(function ($sub) use ($kw) {
+                    $sub->where('kode_pembayaran', 'like', $kw)
+                        ->orWhereHas('siswa', fn ($u) => $u->where('name', 'like', $kw)->orWhere('nis', 'like', $kw));
+                });
+            })
+            ->orderByRaw("FIELD(status, 'menunggu_verifikasi', 'ditolak', 'disetujui')")
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('tu.spp.index', compact('pembayarans', 'kelasList'));
+    }
+
+    public function verify(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'keputusan'     => 'required|in:disetujui,ditolak',
+            'catatan_admin' => 'required_if:keputusan,ditolak|nullable|string|max:500',
+        ]);
+
+        try {
+            DB::transaction(function () use ($id, $validated) {
+                $pembayaran = SppPembayaran::with('tagihan')->lockForUpdate()->findOrFail($id);
+
+                if ($pembayaran->status !== 'menunggu_verifikasi') {
+                    throw new \\RuntimeException('Pembayaran ini sudah diverifikasi sebelumnya.');
+                }
+
+                $pembayaran->update([
+                    'status'            => $validated['keputusan'],
+                    'catatan_admin'     => $validated['catatan_admin'] ?? null,
+                    'diverifikasi_oleh' => auth()->id(),
+                    'diverifikasi_pada' => now(),
+                ]);
+
+                $pembayaran->tagihan->update([
+                    'status' => $validated['keputusan'] === 'disetujui' ? 'lunas' : 'ditolak',
+                ]);
+            });
+        } catch (\\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Status pembayaran berhasil diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        $pembayaran = SppPembayaran::with('tagihan')->findOrFail($id);
+        if ($pembayaran->status === 'disetujui') {
+            return back()->with('error', 'Pembayaran Lunas tidak boleh dihapus.');
+        }
+
+        $path = $pembayaran->bukti_bayar;
+        DB::transaction(function () use ($pembayaran) {
+            if ($pembayaran->tagihan && $pembayaran->tagihan->status !== 'lunas') {
+                $pembayaran->tagihan->update(['status' => 'belum_bayar']);
+            }
+            $pembayaran->delete();
+        });
+        if ($path) Storage::disk('local')->delete($path);
+
+        return back()->with('success', 'Data & file bukti dihapus.');
+    }
+}`;
+
+      const adminMasterController = `<?php
+// app/Http/Controllers/AdminMasterSppController.php (Khusus Role 'admin')
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\SppTagihan;
+use App\\Models\\SppTarif;
+use App\\Models\\User;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+
+class AdminMasterSppController extends Controller
+{
+    // Tautkan akun orang_tua <-> siswa (tabel pivot orang_tua_siswa)
+    public function tautkanOrangTua(Request $request)
+    {
+        $data = $request->validate([
+            'orang_tua_id' => 'required|exists:users,id',
+            'siswa_id'     => 'required|exists:users,id',
+            'hubungan'     => 'required|string|max:30',
+        ]);
+
+        $ortu = User::where('role', 'orang_tua')->findOrFail($data['orang_tua_id']);
+        $ortu->anakBinaan()->syncWithoutDetaching([$data['siswa_id'] => ['hubungan' => $data['hubungan']]]);
+
+        return back()->with('success', 'Relasi Orang Tua & Siswa berhasil ditautkan.');
+    }
+
+    // Generate tagihan massal 1 tingkat/kelas (aman diklik 2x karena firstOrCreate + unique index)
+    public function generateMassal(Request $request)
+    {
+        $data = $request->validate([
+            'spp_tarif_id' => 'required|exists:spp_tarifs,id',
+            'kelas_id'     => 'required|exists:kelas,id',
+            'bulan'        => 'required|integer|between:1,12',
+            'tahun'        => 'required|integer|min:2024',
+        ]);
+
+        $tarif = SppTarif::findOrFail($data['spp_tarif_id']);
+        $siswas = User::where('role', 'siswa')->where('kelas_id', $data['kelas_id'])->get();
+
+        DB::transaction(function () use ($siswas, $tarif, $data) {
+            foreach ($siswas as $siswa) {
+                SppTagihan::firstOrCreate(
+                    ['user_id' => $siswa->id, 'bulan' => $data['bulan'], 'tahun' => $data['tahun']],
+                    [
+                        'spp_tarif_id' => $tarif->id,
+                        'kode_tagihan' => sprintf('SPP-%04d%02d-%03d', $data['tahun'], $data['bulan'], $siswa->id),
+                        'nominal'      => $tarif->nominal,
+                        'status'       => 'belum_bayar',
+                    ]
+                );
+            }
+        });
+
+        return back()->with('success', 'Tagihan massal selesai diproses tanpa duplikasi.');
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Pemisahan Tanggung Jawab (SoD)</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 6 — Controller <code>Wali Kelas</code>, <code>Bendahara TU</code> &amp; <code>Admin Master</code></h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Prinsip <strong>Separation of Duties</strong>: <strong>Wali Kelas</strong> hanya memonitor kelas binaannya (<em>read-only</em>), <strong>Bendahara TU</strong> fokus memverifikasi bukti lintas kelas dengan <code>lockForUpdate()</code>, dan <strong>Admin</strong> mengelola relasi akun <code>orang_tua_siswa</code> serta generate tagihan massal.
+            </p>
+          </div>
+          ${codeBlock('app/Http/Controllers/WaliKelasSppController.php (Read-Only)', 'php', waliController)}
+          ${codeBlock('app/Http/Controllers/TuSppController.php (Bendahara TU & Admin)', 'php', tuController)}
+          ${codeBlock('app/Http/Controllers/AdminMasterSppController.php (Khusus Admin)', 'php', adminMasterController)}
+        </div>
+      `;
+    }
+
+    function renderBab7() {
+      const middlewareCode = `<?php
+// app/Http/Middleware/RoleMiddleware.php (reusable untuk 5 peran)
+
+namespace App\\Http\\Middleware;
+
+use Closure;
+use Illuminate\\Http\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
+
+class RoleMiddleware
+{
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        if (!auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        $userRole = strtolower((string) (auth()->user()->role ?? ''));
+        $allowed = array_map(fn ($r) => strtolower(trim($r)), $roles);
+
+        if (!in_array($userRole, $allowed, true)) {
+            abort(403, 'Akses ditolak untuk peran akun Anda.');
+        }
+
+        return $next($request);
+    }
+}`;
+
+      const webRoutesCode = `<?php
+// routes/web.php (Pemetaan eksplisit 5 peran pengguna)
+
+use App\\Http\\Controllers\\AdminMasterSppController;
+use App\\Http\\Controllers\\PortalSppController;
+use App\\Http\\Controllers\\SppKuitansiController;
+use App\\Http\\Controllers\\TuSppController;
+use App\\Http\\Controllers\\WaliKelasSppController;
+use Illuminate\\Support\\Facades\\Route;
+
+// 1. Bersama (semua peran login, namun dicek bisaDiaksesOleh() di dalam Controller!)
+Route::middleware('auth')->group(function () {
+    Route::get('/spp/bukti/{pembayaran}', [PortalSppController::class, 'showBukti'])->name('spp.bukti.show');
+    Route::get('/spp/tagihan/{tagihan}/kuitansi', [SppKuitansiController::class, 'download'])->name('spp.kuitansi');
+});
+
+// 2. Portal Pembayaran: Siswa & Orang Tua
+Route::middleware(['auth', 'role:siswa,orang_tua'])
+    ->prefix('portal')->name('portal.')->group(function () {
+        Route::get('/spp', [PortalSppController::class, 'index'])->name('spp.index');
+        Route::post('/spp/{tagihan}/bayar', [PortalSppController::class, 'store'])->name('spp.store');
+    });
+
+// 3. Monitoring Kelas Binaan (Read-Only): Wali Kelas
+Route::middleware(['auth', 'role:wali_kelas'])
+    ->prefix('wali-kelas')->name('wali.')->group(function () {
+        Route::get('/spp', [WaliKelasSppController::class, 'index'])->name('spp.index');
+    });
+
+// 4. Verifikasi Pembayaran Lintas Kelas: Bendahara TU & Admin
+Route::middleware(['auth', 'role:bendahara_tu,admin'])
+    ->prefix('tu')->name('tu.')->group(function () {
+        Route::get('/spp', [TuSppController::class, 'index'])->name('spp.index');
+        Route::patch('/spp/{pembayaran}/verifikasi', [TuSppController::class, 'verify'])->name('spp.verify');
+        Route::delete('/spp/{pembayaran}', [TuSppController::class, 'destroy'])->name('spp.destroy');
+    });
+
+// 5. Master Data, Tautan Orang Tua & Generate Massal: Khusus Admin
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')->name('admin.')->group(function () {
+        Route::post('/relasi-orang-tua', [AdminMasterSppController::class, 'tautkanOrangTua'])->name('relasi.ortu');
+        Route::post('/spp/generate-massal', [AdminMasterSppController::class, 'generateMassal'])->name('spp.generate');
+    });`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 7 — <code>RoleMiddleware</code> &amp; <code>routes/web.php</code> (5 Peran Eksplisit)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Daftarkan alias <code>'role' =&gt; RoleMiddleware::class</code> di <code>bootstrap/app.php</code>. Karena 1 file <code>RoleMiddleware</code> memakai parameter variadic <code>string ...$roles</code>, rute bisa menggabungkan peran secara ringkas (misal <code>role:siswa,orang_tua</code> dan <code>role:bendahara_tu,admin</code>).
+          </p>
+          ${codeBlock('app/Http/Middleware/RoleMiddleware.php', 'php', middlewareCode)}
+          ${codeBlock('routes/web.php (5 Grup Akses Terpisah)', 'php', webRoutesCode)}
+        </div>
+      `;
+    }
+
+    function renderBab8() {
+      const formBlade = `{{-- resources/views/portal/spp/partials/modal-upload.blade.php --}}
+{{-- Dipakai bersama oleh Siswa & Orang Tua (alpine.min.js offline) --}}
+<div x-data="{ previewUrl: null, isPdf: false, fileName: '' }">
+    <form action="{{ route('portal.spp.store', $tagihan->id) }}"
+          method="POST"
+          enctype="multipart/form-data">
+        @csrf
+
+        <div class="alert alert-info py-2 small">
+            Pembayaran atas nama: <strong>{{ $tagihan->siswa->name }} ({{ $tagihan->siswa->kelas->nama_kelas ?? '-' }})</strong><br>
+            Diunggah oleh akun: <strong>{{ auth()->user()->name }} ({{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }})</strong>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">Tanggal Transfer</label>
+            <input type="date" name="tanggal_bayar" class="form-control" value="{{ old('tanggal_bayar', date('Y-m-d')) }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">Metode Bayar</label>
+            <select name="metode_bayar" class="form-select" required>
+                <option value="Transfer Bank Jateng">Transfer Bank Jateng</option>
+                <option value="Transfer BRI">Transfer BRI</option>
+                <option value="QRIS Sekolah">QRIS Sekolah</option>
+                <option value="Virtual Account BSI">Virtual Account BSI</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">Upload Bukti (JPG/PNG/PDF, Maks 2 MB)</label>
+            <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.pdf" class="form-control" required
+                   @change="
+                       const f = $event.target.files[0];
+                       if (!f) { previewUrl = null; return; }
+                       if (previewUrl) URL.revokeObjectURL(previewUrl);
+                       fileName = f.name;
+                       isPdf = f.type === 'application/pdf';
+                       previewUrl = URL.createObjectURL(f);
+                   ">
+        </div>
+
+        <template x-if="previewUrl">
+            <div class="p-2 border rounded bg-light mb-3 text-center">
+                <div class="small fw-semibold mb-1" x-text="fileName"></div>
+                <img x-show="!isPdf" :src="previewUrl" alt="Preview bukti" class="img-fluid rounded" style="max-height: 220px;">
+                <div x-show="isPdf" class="badge bg-danger p-2">Berkas PDF siap diunggah</div>
+            </div>
+        </template>
+
+        <button type="submit" class="btn btn-primary w-100">Kirim Bukti Pembayaran</button>
+    </form>
+</div>`;
+
+      const tuFilterBlade = `{{-- Filter Multi-Kriteria (Kelas + Status + Cari) di resources/views/tu/spp/index.blade.php --}}
+<form method="GET" action="{{ route('tu.spp.index') }}" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text" name="cari" value="{{ request('cari') }}" class="form-control form-control-sm"
+               placeholder="Cari kode / nama / NIS...">
+    </div>
+    <div class="col-md-3">
+        <select name="kelas_id" class="form-select form-select-sm">
+            <option value="">-- Semua Kelas --</option>
+            @foreach ($kelasList as $k)
+                <option value="{{ $k->id }}" @selected(request('kelas_id') == $k->id)>{{ $k->nama_kelas }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">-- Semua Status --</option>
+            <option value="menunggu_verifikasi" @selected(request('status') === 'menunggu_verifikasi')>Perlu Verifikasi</option>
+            <option value="disetujui" @selected(request('status') === 'disetujui')>Disetujui (Lunas)</option>
+            <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+    </div>
+</form>
+
+{{-- Tampilkan jejak pengunggah & verifikator di setiap baris --}}
+<small class="text-muted d-block">
+    Upload: {{ optional($row->pengunggah)->name ?? '-' }} ({{ optional($row->pengunggah)->role }})
+</small>
+
+{{ $pembayarans->links() }}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Frontend Blade + Alpine.js Offline</span>
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white mt-1">BAB 8 — Form Upload Portal (Siswa/Ortu) &amp; Filter Kelas Bendahara TU</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Gunakan <code>URL.createObjectURL(f)</code> agar live preview bekerja 100% offline, serta selalu tampilkan <strong>siapa pemilik tagihan</strong> dan <strong>siapa pengunggahnya</strong> agar tidak membingungkan Orang Tua yang memiliki lebih dari 1 anak!
+            </p>
+          </div>
+          ${codeBlock('Form Upload & Live Preview Alpine.js (Siswa / Orang Tua)', 'blade', formBlade)}
+          ${codeBlock('Multi-Filter Server-Side Kelas & Audit Pengunggah (Bendahara TU / Admin)', 'blade', tuFilterBlade)}
+        </div>
+      `;
+    }
+
+    function renderBab9() {
+      const fpdfCode = `<?php
+// app/Http/Controllers/SppKuitansiController.php
+
+namespace App\\Http\\Controllers;
+
+use App\\Models\\SppTagihan;
+use Fpdf;
+
+class SppKuitansiController extends Controller
+{
+    public function download($tagihanId)
+    {
+        $tagihan = SppTagihan::with(['siswa.kelas', 'pembayaranTerbaru.pengunggah', 'pembayaranTerbaru.verifikator'])
+            ->findOrFail($tagihanId);
+
+        // Anti-IDOR 5 Peran terpusat! (Siswa pemilik, Orang Tua anak, Wali Kelas, Bendahara TU, Admin)
+        abort_unless($tagihan->bisaDiaksesOleh(auth()->user()), 403, 'Akses ditolak.');
+
+        // Hanya tagihan LUNAS yang boleh dicetak kuitansinya
+        abort_unless($tagihan->status === 'lunas' && $tagihan->pembayaranTerbaru, 403, 'Tagihan belum lunas.');
+
+        $pay = $tagihan->pembayaranTerbaru;
+
+        $pdf = new Fpdf('L', 'mm', [210, 128]);
+        $pdf->AddPage();
+
+        $pdf->SetFont('Arial', 'B', 14);
+        $pdf->Cell(0, 8, 'KUITANSI PEMBAYARAN SPP - SMK BHAKTI PERSADA', 0, 1, 'C');
+        $pdf->SetFont('Arial', '', 9);
+        $pdf->Cell(0, 5, 'Status: LUNAS (Terverifikasi Bendahara TU)', 0, 1, 'C');
+        $pdf->Ln(4);
+
+        $pdf->SetFont('Arial', '', 10);
+        $pdf->Cell(46, 7, 'No. Kuitansi', 0, 0);
+        $pdf->Cell(0, 7, ': ' . $pay->kode_pembayaran, 0, 1);
+
+        $pdf->Cell(46, 7, 'Nama / NIS / Kelas', 0, 0);
+        $pdf->Cell(0, 7, ': ' . ($tagihan->siswa->name ?? '-') . ' (' . ($tagihan->siswa->nis ?? '-') . ') - ' . ($tagihan->siswa->kelas->nama_kelas ?? '-'), 0, 1);
+
+        $pdf->Cell(46, 7, 'Untuk Pembayaran', 0, 0);
+        $pdf->Cell(0, 7, ': SPP Bulan ' . $tagihan->nama_bulan, 0, 1);
+
+        $pdf->Cell(46, 7, 'Metode / Tanggal', 0, 0);
+        $pdf->Cell(0, 7, ': ' . $pay->metode_bayar . ' / ' . optional($pay->tanggal_bayar)->format('d-m-Y'), 0, 1);
+
+        $pdf->Cell(46, 7, 'Diunggah oleh', 0, 0);
+        $pdf->Cell(0, 7, ': ' . (optional($pay->pengunggah)->name ?? '-') . ' (' . (optional($pay->pengunggah)->role ?? '-') . ')', 0, 1);
+
+        $pdf->SetFont('Arial', 'B', 12);
+        $pdf->Cell(46, 9, 'Jumlah Diterima', 0, 0);
+        $pdf->Cell(0, 9, ': Rp ' . number_format($pay->nominal_bayar, 0, ',', '.'), 0, 1);
+
+        $pdf->Ln(5);
+        $pdf->SetFont('Arial', '', 9);
+        $pdf->Cell(0, 6, 'Diverifikasi oleh: ' . (optional($pay->verifikator)->name ?? '-') . ' pada ' . optional($pay->diverifikasi_pada)->format('d-m-Y H:i'), 0, 1, 'R');
+
+        $fileName = 'kuitansi-' . $tagihan->kode_tagihan . '.pdf';
+        return response($pdf->Output('S'), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+}`;
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 9 — Cetak Kuitansi SPP Lunas (FPDF + Audit Ganda)</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            Kuitansi menggunakan penjaga tunggal <code>$tagihan-&gt;bisaDiaksesOleh(auth()-&gt;user())</code> sehingga otomatis valid bagi Siswa pemilik, Orang Tua anak, Wali Kelas binaannya, Bendahara TU, dan Admin. Kuitansi turut mencetak baris <strong>Diunggah oleh</strong> &amp; <strong>Diverifikasi oleh</strong>. Coba unduh pada bulan Juli 2026 di <strong>Tab 01</strong>!
+          </p>
+          ${codeBlock('app/Http/Controllers/SppKuitansiController.php', 'php', fpdfCode)}
+        </div>
+      `;
+    }
+
+    function renderBab10() {
+      const checklist = [
+        ['Anti-IDOR Siswa → Siswa Lain', 'Login Ahmad, buka /spp/bukti/ID_NADIA atau /kuitansi/ID_NADIA.', 'Ditolak HTTP 403 Forbidden.'],
+        ['Anti-IDOR Orang Tua → Bukan Anak', 'Login Ortu Ahmad, coba bayar/lihat tagihan Raka.', 'Ditolak 404/403 (tidak ada di pivot orang_tua_siswa).'],
+        ['Anti-IDOR Wali Kelas → Kelas Lain', 'Login Wali Kelas XII PPLG 1, akses bukti Raka (XI PPLG 2).', 'Ditolak HTTP 403 Forbidden.'],
+        ['Eskalasi Akses Wali Kelas → TU', 'Login Wali Kelas, kirim PATCH /tu/spp/{id}/verifikasi.', 'Ditolak HTTP 403 oleh middleware role:bendahara_tu,admin.'],
+        ['Eskalasi Akses Bendahara TU → Admin', 'Login Bendahara TU, kirim POST /admin/spp/generate-massal.', 'Ditolak HTTP 403 oleh middleware role:admin.'],
+        ['Uji Manipulasi File & Hapus File Lama', 'Upload .php lalu revisi foto struk yang ditolak.', 'Ekstensi .php ditolak; file lama di private disk terhapus bersih.'],
+      ];
+
+      const troubles = [
+        ['Orang tua tidak melihat tagihan anaknya', 'Baris di tabel pivot orang_tua_siswa belum dibuat.', 'Tautkan lewat Admin atau jalankan syncWithoutDetaching() di SppSeeder.'],
+        ['Wali kelas melihat halaman kosong', 'Kolom kelas.wali_kelas_id belum menunjuk ID user wali kelas.', 'Periksa tabel kelas & pastikan user.kelas_id milik siswa sudah terisi.'],
+        ['$request->file("bukti_bayar") bernilai null', 'Lupa atribut enctype="multipart/form-data".', 'Tambahkan enctype="multipart/form-data" pada form upload Blade.'],
+        ['Filter kelas/status hilang di halaman 2', 'Lupa ->withQueryString() pada pagination.', 'Gunakan ->paginate(10)->withQueryString() di TuSppController.'],
+      ];
+
+      const tantangan = [
+        'Tambahkan fitur <strong>Orang Tua 2 Anak</strong> di Seeder (tautkan 1 akun orang tua ke Ahmad &amp; Raka) dan tampilkan dropdown pilih anak di portal.',
+        'Tambahkan <strong>Dashboard Grafik Chart.js Offline</strong> untuk Bendahara TU &amp; Admin (persentase Lunas per kelas).',
+        'Tambahkan tombol <strong>Kirim Pengingat Tunggakan (CSV/WA link)</strong> pada halaman Wali Kelas untuk siswa yang menunggak &gt; 2 bulan.',
+        'Tambahkan <strong>Log Aktivitas (Audit Log)</strong> setiap kali Admin mengubah tarif SPP atau menautkan akun <code>orang_tua_siswa</code>.',
+      ];
+
+      return `
+        <div class="space-y-6">
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">BAB 10 — Pengujian Keamanan 5 Peran, Troubleshooting &amp; Tantangan</h2>
+
+            <h3 class="font-bold text-base text-navy-900 dark:text-cyan-300">1. Checklist Cross-Testing RBAC &amp; Anti-IDOR (Ala Juri LKS)</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left text-xs border-collapse min-w-[600px]">
+                <thead class="bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-100">
+                  <tr>
+                    <th class="p-2.5">Skenario Uji</th>
+                    <th class="p-2.5">Cara Menguji</th>
+                    <th class="p-2.5">Hasil Wajib</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  ${checklist.map(([s, c, h]) => `
+                    <tr>
+                      <td class="p-2.5 font-bold text-navy-900 dark:text-white">${s}</td>
+                      <td class="p-2.5">${c}</td>
+                      <td class="p-2.5 text-emerald-700 dark:text-emerald-300 font-semibold">${h}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 class="font-bold text-base text-navy-900 dark:text-cyan-300 pt-2">2. Troubleshooting Multi-Role &amp; Upload Laravel 11</h3>
+            <div class="grid md:grid-cols-2 gap-3 text-xs">
+              ${troubles.map(([err, cause, fix]) => `
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                  <div class="font-bold text-rose-600 dark:text-rose-400">${escapeHtml(err)}</div>
+                  <p class="text-slate-600 dark:text-slate-300"><strong>Sebab:</strong> ${escapeHtml(cause)}</p>
+                  <p class="text-slate-800 dark:text-slate-100"><strong>Solusi:</strong> ${escapeHtml(fix)}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <h3 class="font-bold text-base text-navy-900 dark:text-cyan-300 pt-2">3. Tantangan Pengembangan Mandiri (Naik Level)</h3>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              ${tantangan.map((t, i) => `
+                <div class="p-3.5 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60 flex items-start gap-2.5">
+                  <span class="font-extrabold text-cyan-700 dark:text-cyan-300">#${i + 1}</span>
+                  <span>${t}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const TAB_RENDERERS = {
+      cover: renderCover,
+      bab1: renderBab1,
+      bab2: renderBab2,
+      bab3: renderBab3,
+      bab4: renderBab4,
+      bab5: renderBab5,
+      bab6: renderBab6,
+      bab7: renderBab7,
+      bab8: renderBab8,
+      bab9: renderBab9,
+      bab10: renderBab10,
+    };
+
+    // =========================================================================
+    // LOGIKA SIMULASI LIVE (TAB BAB 1 — 5 PERAN PENGGUNA)
+    // =========================================================================
+    function switchSimRole(role) {
+      simRole = role;
+      if (role === 'siswa' || role === 'orang_tua') {
+        simAdminFilter = 'all';
+        simKelasFilter = 'all';
+      }
+      renderSimulator();
+    }
+
+    function setSimAdminFilter(status) {
+      simAdminFilter = status;
+      renderSimulator();
+    }
+
+    function setSimKelasFilter(kelas) {
+      simKelasFilter = kelas;
+      renderSimulator();
+    }
+
+    function getVisibleTagihanForRole() {
+      const user = SIM_USERS[simRole];
+      return SIM_TAGIHAN.filter((item) => {
+        if (simRole === 'siswa') return item.userId === user.userId;
+        if (simRole === 'orang_tua') return user.anakIds.includes(item.userId);
+        if (simRole === 'wali_kelas') return user.kelasList.includes(item.kelas);
+        // bendahara_tu & admin melihat seluruh kelas
+        return true;
+      });
+    }
+
+    function renderSimulator() {
+      const tbody = document.getElementById('sim-tbody');
+      if (!tbody) return;
+
+      const user = SIM_USERS[simRole];
+      const canFilterStatus = simRole === 'wali_kelas' || simRole === 'bendahara_tu' || simRole === 'admin';
+      const canFilterKelas = simRole === 'bendahara_tu' || simRole === 'admin';
+      const canUpload = simRole === 'siswa' || simRole === 'orang_tua';
+      const canVerify = simRole === 'bendahara_tu' || simRole === 'admin';
+
+      ['siswa', 'orang_tua', 'wali_kelas', 'bendahara_tu', 'admin'].forEach((r) => {
+        const btn = document.getElementById(`role-btn-${r}`);
+        if (!btn) return;
+        btn.className = simRole === r
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white shadow cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-navy-900 dark:hover:text-white cursor-pointer';
+      });
+
+      const roleBanner = document.getElementById('sim-role-banner');
+      if (roleBanner && user) {
+        roleBanner.innerHTML = user.desc;
+      }
+
+      const adminFilters = document.getElementById('sim-admin-filters');
+      if (adminFilters) {
+        adminFilters.classList.toggle('hidden', !canFilterStatus);
+        adminFilters.classList.toggle('flex', canFilterStatus);
+      }
+      const kelasWrap = document.getElementById('sim-kelas-filter-wrap');
+      if (kelasWrap) {
+        kelasWrap.classList.toggle('hidden', !canFilterKelas);
+        kelasWrap.classList.toggle('flex', canFilterKelas);
+      }
+      const kelasSelect = document.getElementById('sim-kelas-filter');
+      if (kelasSelect) {
+        kelasSelect.value = simKelasFilter;
+      }
+
+      document.querySelectorAll('.sim-st-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-st') === simAdminFilter;
+        btn.className = active
+          ? 'sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white cursor-pointer'
+          : 'sim-st-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer';
+      });
+
+      // Data sesuai cakupan peran (simulasi Anti-IDOR)
+      const roleScopedRows = getVisibleTagihanForRole();
+
+      // Statistik ringkas dihitung dari cakupan peran masing-masing
+      const statsEl = document.getElementById('sim-stats-row');
+      if (statsEl) {
+        const lunasSum = roleScopedRows.filter((t) => t.status === 'lunas').reduce((a, b) => a + b.nominal, 0);
+        const menungguCount = roleScopedRows.filter((t) => t.status === 'menunggu_verifikasi').length;
+        const ditolakCount = roleScopedRows.filter((t) => t.status === 'ditolak').length;
+        const belumSum = roleScopedRows.filter((t) => t.status === 'belum_bayar' || t.status === 'ditolak').reduce((a, b) => a + b.nominal, 0);
+
+        statsEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-slate-500 dark:text-slate-400">Total Lunas (Cakupan Peran)</div>
+            <div class="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">${formatRupiah(lunasSum)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-slate-500 dark:text-slate-400">Menunggu Verifikasi</div>
+            <div class="text-base font-extrabold text-amber-600 dark:text-amber-300 mt-0.5">${menungguCount} Transaksi</div>
+          </div>
+          <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-slate-500 dark:text-slate-400">Ditolak (Perlu Revisi)</div>
+            <div class="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">${ditolakCount} Transaksi</div>
+          </div>
+          <div class="p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800">
+            <div class="text-slate-500 dark:text-slate-400">Sisa Tunggakan</div>
+            <div class="text-base font-extrabold text-navy-900 dark:text-white mt-0.5">${formatRupiah(belumSum)}</div>
+          </div>
+        `;
+      }
+
+      const rows = roleScopedRows.filter((item) => {
+        if (canFilterStatus && simAdminFilter !== 'all' && item.status !== simAdminFilter) return false;
+        if (canFilterKelas && simKelasFilter !== 'all' && item.kelas !== simKelasFilter) return false;
+        return true;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Tidak ada data pada filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((item) => {
+        let infoBukti = '<span class="text-slate-400 italic">Belum ada bukti</span>';
+        if (item.buktiName) {
+          infoBukti = `
+            <div class="space-y-0.5">
+              <div class="font-mono text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">${escapeHtml(item.kodePembayaran)} • ${escapeHtml(item.metode)}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Pengunggah: <strong>${escapeHtml(item.diunggahOleh || '-')}</strong> (${escapeHtml(item.diunggahRole || '-')})</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">File: ${escapeHtml(item.buktiName)} (${escapeHtml(item.buktiSize)})</div>
+              ${item.catatanAdmin ? `<div class="text-[11px] mt-1 px-2 py-1 rounded ${item.status === 'ditolak' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'}">Catatan: ${escapeHtml(item.catatanAdmin)}</div>` : ''}
+            </div>
+          `;
+        }
+
+        let actions = '';
+        if (canUpload) {
+          if (item.status === 'belum_bayar') {
+            actions = `<button type="button" onclick="openUploadModal(${item.id})" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">${simRole === 'orang_tua' ? 'Bayar a.n. Anak' : 'Bayar &amp; Upload'}</button>`;
+          } else if (item.status === 'ditolak') {
+            actions = `
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="openVerifyModal(${item.id}, false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer">Lihat</button>
+                <button type="button" onclick="openUploadModal(${item.id})" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Upload Ulang</button>
+              </div>
+            `;
+          } else if (item.status === 'menunggu_verifikasi') {
+            actions = `<button type="button" onclick="openVerifyModal(${item.id}, false)" class="px-3 py-1.5 rounded-lg border border-amber-400 text-amber-800 dark:text-amber-300 font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer">Lihat Bukti</button>`;
+          } else if (item.status === 'lunas') {
+            actions = `
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="openVerifyModal(${item.id}, false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer">Bukti</button>
+                <button type="button" onclick="downloadKuitansiPdf(${item.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Kuitansi PDF</button>
+              </div>
+            `;
+          }
+        } else if (simRole === 'wali_kelas') {
+          // Wali Kelas: Read-Only Monitoring
+          if (item.buktiName) {
+            actions = `
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="openVerifyModal(${item.id}, false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer">Lihat Bukti</button>
+                ${item.status === 'lunas' ? `<button type="button" onclick="downloadKuitansiPdf(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">PDF</button>` : ''}
+              </div>
+            `;
+          } else {
+            actions = `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-500">Read-Only</span>`;
+          }
+        } else if (canVerify) {
+          // Bendahara TU & Admin
+          if (item.status === 'menunggu_verifikasi') {
+            actions = `<button type="button" onclick="openVerifyModal(${item.id}, true)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-navy-950 font-extrabold cursor-pointer">Periksa &amp; Verifikasi</button>`;
+          } else if (item.buktiName) {
+            actions = `
+              <div class="flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="openVerifyModal(${item.id}, false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer">Lihat Bukti</button>
+                ${item.status === 'lunas' ? `<button type="button" onclick="downloadKuitansiPdf(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">PDF</button>` : ''}
+              </div>
+            `;
+          } else {
+            actions = `<span class="text-slate-400 italic">Menunggu bayar</span>`;
+          }
+        }
+
+        return `
+          <tr>
+            <td class="p-3">
+              ${simRole !== 'siswa' ? `<div class="text-[11px] font-bold text-cyan-700 dark:text-cyan-300">${escapeHtml(item.siswaName)} • ${escapeHtml(item.kelas)}</div>` : ''}
+              <div class="font-bold text-navy-900 dark:text-white">${escapeHtml(item.bulanLabel)}</div>
+              <div class="font-mono text-[11px] text-slate-500">${escapeHtml(item.kodeTagihan)}</div>
+            </td>
+            <td class="p-3 font-bold">${formatRupiah(item.nominal)}</td>
+            <td class="p-3">${statusBadgeHtml(item.status)}</td>
+            <td class="p-3">${infoBukti}</td>
+            <td class="p-3 text-right whitespace-nowrap">${actions}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODAL UPLOAD BUKTI BAYAR (SISWA / ORANG TUA)
+    // =========================================================================
+    function openUploadModal(tagihanId) {
+      const item = SIM_TAGIHAN.find((t) => t.id === tagihanId);
+      const user = SIM_USERS[simRole];
+      if (!item || !user || (simRole !== 'siswa' && simRole !== 'orang_tua')) return;
+
+      activeUploadId = tagihanId;
+      pendingUploadMeta = null;
+
+      const badgeEl = document.getElementById('upload-modal-badge');
+      if (badgeEl) {
+        badgeEl.textContent = simRole === 'orang_tua'
+          ? 'Portal Orang Tua • Form Upload Bukti (a.n. Anak)'
+          : 'Portal Siswa • Form Upload Bukti';
+      }
+
+      document.getElementById('upload-modal-title').textContent = item.status === 'ditolak'
+        ? `Upload Ulang Bukti — ${item.bulanLabel}`
+        : `Bayar & Upload Bukti — ${item.bulanLabel}`;
+
+      document.getElementById('upload-modal-info').innerHTML = `
+        <div class="flex flex-wrap justify-between gap-2">
+          <span><strong>Siswa:</strong> ${escapeHtml(item.siswaName)} (${escapeHtml(item.kelas)})</span>
+          <span><strong>Nominal:</strong> ${formatRupiah(item.nominal)}</span>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+          <strong>Diunggah oleh akun:</strong> ${escapeHtml(user.name)} (${escapeHtml(user.badge)})
+        </div>
+        ${item.status === 'ditolak' && item.catatanAdmin ? `<div class="mt-2 pt-2 border-t border-rose-300/60 text-rose-700 dark:text-rose-300"><strong>Alasan penolakan sebelumnya:</strong> ${escapeHtml(item.catatanAdmin)}</div>` : ''}
+      `;
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('sim-tgl-bayar').value = today;
+      document.getElementById('sim-file-input').value = '';
+      document.getElementById('sim-file-error').classList.add('hidden');
+      document.getElementById('sim-preview-box').classList.add('hidden');
+
+      const modal = document.getElementById('upload-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUploadModal() {
+      const modal = document.getElementById('upload-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeUploadId = null;
+      // Bersihkan object URL sementara jika pengguna membatalkan upload
+      if (pendingUploadMeta && pendingUploadMeta.objectUrl && !pendingUploadMeta.committed) {
+        URL.revokeObjectURL(pendingUploadMeta.objectUrl);
+      }
+      pendingUploadMeta = null;
+    }
+
+    function handleSimFileSelect(input) {
+      const errEl = document.getElementById('sim-file-error');
+      const box = document.getElementById('sim-preview-box');
+      const mediaEl = document.getElementById('sim-preview-media');
+      const nameEl = document.getElementById('sim-preview-name');
+      const sizeEl = document.getElementById('sim-preview-size');
+
+      errEl.classList.add('hidden');
+      const file = input.files && input.files[0];
+      if (!file) {
+        box.classList.add('hidden');
+        pendingUploadMeta = null;
+        return;
+      }
+
+      const allowedExt = ['jpg', 'jpeg', 'png', 'pdf'];
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!allowedExt.includes(ext)) {
+        errEl.textContent = 'Validasi gagal: Format file harus JPG, JPEG, PNG, atau PDF.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        box.classList.add('hidden');
+        pendingUploadMeta = null;
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        errEl.textContent = 'Validasi gagal: Ukuran file maksimal 2 MB.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        box.classList.add('hidden');
+        pendingUploadMeta = null;
+        return;
+      }
+
+      if (pendingUploadMeta && pendingUploadMeta.objectUrl) {
+        URL.revokeObjectURL(pendingUploadMeta.objectUrl);
+      }
+
+      const objUrl = URL.createObjectURL(file);
+      const sizeKb = Math.max(1, Math.round(file.size / 1024));
+      const sizeText = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb} KB`;
+
+      pendingUploadMeta = {
+        kind: 'file',
+        name: file.name,
+        sizeText,
+        mime: file.type || (ext === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+        objectUrl: objUrl,
+        committed: false,
+      };
+
+      nameEl.textContent = file.name;
+      sizeEl.textContent = sizeText;
+      if (ext === 'pdf') {
+        mediaEl.innerHTML = `<div class="py-6 px-4 text-center"><span class="inline-block px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs">DOKUMEN PDF</span><p class="mt-2 text-slate-500 text-[11px]">Berkas PDF lolos validasi &amp; siap dikirim.</p></div>`;
+      } else {
+        mediaEl.innerHTML = `<img src="${objUrl}" alt="Preview Bukti Bayar" class="max-h-52 w-auto rounded object-contain" />`;
+      }
+      box.classList.remove('hidden');
+    }
+
+    function useDemoReceipt() {
+      const item = SIM_TAGIHAN.find((t) => t.id === activeUploadId);
+      if (!item) return;
+
+      document.getElementById('sim-file-error').classList.add('hidden');
+      document.getElementById('sim-file-input').value = '';
+
+      if (pendingUploadMeta && pendingUploadMeta.objectUrl) {
+        URL.revokeObjectURL(pendingUploadMeta.objectUrl);
+      }
+
+      const metode = document.getElementById('sim-metode').value;
+      const tgl = document.getElementById('sim-tgl-bayar').value;
+      pendingUploadMeta = {
+        kind: 'demo',
+        name: `struk-demo-${item.bulanLabel.toLowerCase().replace(/\s+/g, '-')}.svg`,
+        sizeText: 'Struk Demo',
+        mime: 'image/svg+xml',
+        objectUrl: null,
+        committed: false,
+      };
+
+      document.getElementById('sim-preview-name').textContent = pendingUploadMeta.name;
+      document.getElementById('sim-preview-size').textContent = pendingUploadMeta.sizeText;
+      document.getElementById('sim-preview-media').innerHTML = buildDemoReceiptSvg({
+        kodePembayaran: 'PAY-DEMO-PREVIEW',
+        bulanLabel: item.bulanLabel,
+        nominal: item.nominal,
+        metode,
+        tanggalBayar: tgl,
+        siswaName: item.siswaName,
+      });
+      document.getElementById('sim-preview-box').classList.remove('hidden');
+    }
+
+    function submitSimUpload(e) {
+      e.preventDefault();
+      const item = SIM_TAGIHAN.find((t) => t.id === activeUploadId);
+      const errEl = document.getElementById('sim-file-error');
+      if (!item) return;
+
+      if (!pendingUploadMeta) {
+        errEl.textContent = 'Mohon pilih file bukti pembayaran atau klik "Pakai Struk Demo".';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Simulasi hapus file lama dari storage disk saat upload ulang
+      const replacingOld = item.status === 'ditolak' && item.buktiName;
+      if (item.buktiUrl && item.buktiUrl !== pendingUploadMeta.objectUrl) {
+        URL.revokeObjectURL(item.buktiUrl);
+      }
+
+      paymentSeq += 1;
+      const todayCompact = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const uploader = SIM_USERS[simRole];
+      item.kodePembayaran = `PAY-${todayCompact}-${String(paymentSeq).padStart(4, '0')}`;
+      item.tanggalBayar = document.getElementById('sim-tgl-bayar').value;
+      item.metode = document.getElementById('sim-metode').value;
+      item.diunggahOleh = uploader ? uploader.name : item.siswaName;
+      item.diunggahRole = uploader ? uploader.badge : 'Siswa';
+      item.buktiKind = pendingUploadMeta.kind;
+      item.buktiName = pendingUploadMeta.name;
+      item.buktiSize = pendingUploadMeta.sizeText;
+      item.buktiMime = pendingUploadMeta.mime;
+      item.buktiUrl = pendingUploadMeta.objectUrl;
+      item.status = 'menunggu_verifikasi';
+      item.catatanAdmin = '';
+      item.verifikator = '';
+      item.verifiedAt = '';
+
+      pendingUploadMeta.committed = true;
+      closeUploadModal();
+      renderSimulator();
+      showToast(replacingOld
+        ? 'Bukti baru terkirim & file lama berhasil dihapus!'
+        : `Bukti terkirim oleh ${item.diunggahRole}! Pindah ke Bendahara TU untuk verifikasi.`);
+    }
+
+    // =========================================================================
+    // MODAL PRATINJAU & VERIFIKASI BENDAHARA TU / ADMIN
+    // =========================================================================
+    function openVerifyModal(tagihanId, allowVerifyAction) {
+      const item = SIM_TAGIHAN.find((t) => t.id === tagihanId);
+      if (!item) return;
+
+      const canActuallyVerify = allowVerifyAction && (simRole === 'bendahara_tu' || simRole === 'admin');
+      activeVerifyId = tagihanId;
+      document.getElementById('verify-modal-badge').textContent = canActuallyVerify
+        ? `Panel ${SIM_USERS[simRole].badge} • Verifikasi Pembayaran`
+        : 'Pratinjau Bukti Pembayaran (Read-Only)';
+      document.getElementById('verify-modal-title').textContent = `${item.bulanLabel} — ${item.kodePembayaran || item.kodeTagihan}`;
+
+      document.getElementById('verify-modal-meta').innerHTML = `
+        <div><span class="text-slate-500">Siswa / Kelas:</span> <strong>${escapeHtml(item.siswaName)} (${escapeHtml(item.kelas)})</strong></div>
+        <div><span class="text-slate-500">Nominal:</span> <strong>${formatRupiah(item.nominal)}</strong></div>
+        <div><span class="text-slate-500">Metode:</span> <strong>${escapeHtml(item.metode || '-')}</strong></div>
+        <div><span class="text-slate-500">Diunggah oleh:</span> <strong>${escapeHtml(item.diunggahOleh || '-')} (${escapeHtml(item.diunggahRole || '-')})</strong></div>
+        <div><span class="text-slate-500">Tanggal Transfer:</span> <strong>${escapeHtml(item.tanggalBayar || '-')}</strong></div>
+        <div class="flex items-center gap-2"><span class="text-slate-500">Status:</span> ${statusBadgeHtml(item.status)}</div>
+        ${item.verifikator ? `<div class="sm:col-span-2 text-[11px] text-slate-500">Diverifikasi oleh: <strong>${escapeHtml(item.verifikator)}</strong> (${escapeHtml(item.verifiedAt)})</div>` : ''}
+      `;
+
+      const mediaEl = document.getElementById('verify-modal-media');
+      if (item.buktiKind === 'file' && item.buktiUrl) {
+        if (item.buktiMime === 'application/pdf') {
+          mediaEl.innerHTML = `
+            <div class="py-6 text-center space-y-2">
+              <span class="inline-block px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs">PDF TERLAMPIR</span>
+              <div class="font-mono text-xs font-semibold">${escapeHtml(item.buktiName)}</div>
+              <a href="${item.buktiUrl}" target="_blank" rel="noopener" class="inline-block px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold text-xs hover:bg-cyan-500">Buka PDF di Tab Baru</a>
+            </div>
+          `;
+        } else {
+          mediaEl.innerHTML = `<img src="${item.buktiUrl}" alt="Bukti Transfer SPP" class="max-h-64 w-auto rounded-lg object-contain" />`;
+        }
+      } else {
+        mediaEl.innerHTML = buildDemoReceiptSvg(item);
+      }
+
+      document.getElementById('verify-note-input').value = '';
+      document.getElementById('verify-note-error').classList.add('hidden');
+      document.getElementById('verify-admin-actions').classList.toggle('hidden', !canActuallyVerify);
+      document.getElementById('verify-readonly-footer').classList.toggle('hidden', canActuallyVerify);
+
+      const modal = document.getElementById('verify-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeVerifyModal() {
+      const modal = document.getElementById('verify-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeVerifyId = null;
+    }
+
+    function processSimVerify(keputusan) {
+      const item = SIM_TAGIHAN.find((t) => t.id === activeVerifyId);
+      if (!item || item.status !== 'menunggu_verifikasi' || (simRole !== 'bendahara_tu' && simRole !== 'admin')) return;
+
+      const note = document.getElementById('verify-note-input').value.trim();
+      const errEl = document.getElementById('verify-note-error');
+
+      if (keputusan === 'ditolak' && !note) {
+        errEl.textContent = 'Validasi required_if: Alasan penolakan wajib diisi!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      const actor = SIM_USERS[simRole];
+      item.status = keputusan === 'disetujui' ? 'lunas' : 'ditolak';
+      item.catatanAdmin = note || (keputusan === 'disetujui' ? 'Bukti transfer valid & sesuai nominal.' : '');
+      item.verifikator = `${actor.name} (${actor.badge})`;
+      const now = new Date();
+      item.verifiedAt = `${now.toISOString().slice(0, 10)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      closeVerifyModal();
+      renderSimulator();
+      showToast(keputusan === 'disetujui'
+        ? `Tagihan ${item.bulanLabel} ditandai LUNAS oleh ${actor.badge}!`
+        : `Pembayaran ${item.bulanLabel} ditolak. Siswa/Orang Tua dapat upload ulang.`);
+    }
+
+    // =========================================================================
+    // GENERATOR KUITANSI PDF (.PDF BINARY SEDERHANA BERGAYA FPDF)
+    // =========================================================================
+    function downloadKuitansiPdf(tagihanId) {
+      const item = SIM_TAGIHAN.find((t) => t.id === tagihanId);
+      if (!item || item.status !== 'lunas') {
+        showToast('Kuitansi PDF hanya tersedia untuk tagihan berstatus Lunas.');
+        return;
+      }
+
+      const sanitize = (val) => String(val ?? '-')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+
+      const lines = [
+        'BT /F1 14 Tf 40 312 Td (KUITANSI PEMBAYARAN SPP - SMK BHAKTI PERSADA) Tj ET',
+        'BT /F1 10 Tf 40 292 Td (Status: LUNAS - Terverifikasi Bendahara TU) Tj ET',
+        'BT /F1 10 Tf 40 274 Td (--------------------------------------------------------------) Tj ET',
+        `BT /F1 10 Tf 40 252 Td (${sanitize('No. Kuitansi      : ' + item.kodePembayaran)}) Tj ET`,
+        `BT /F1 10 Tf 40 234 Td (${sanitize('Nama / NIS / Kls  : ' + item.siswaName + ' (' + item.nis + ') - ' + item.kelas)}) Tj ET`,
+        `BT /F1 10 Tf 40 216 Td (${sanitize('Untuk Pembayaran  : SPP Bulan ' + item.bulanLabel)}) Tj ET`,
+        `BT /F1 10 Tf 40 198 Td (${sanitize('Metode / Tanggal  : ' + item.metode + ' / ' + item.tanggalBayar)}) Tj ET`,
+        `BT /F1 10 Tf 40 180 Td (${sanitize('Diunggah oleh     : ' + (item.diunggahOleh || '-') + ' (' + (item.diunggahRole || '-') + ')')}) Tj ET`,
+        `BT /F1 12 Tf 40 154 Td (${sanitize('Jumlah Diterima   : ' + formatRupiah(item.nominal))}) Tj ET`,
+        `BT /F1 9 Tf 40 112 Td (${sanitize('Diverifikasi oleh : ' + (item.verifikator || 'Bendahara TU') + ' (' + (item.verifiedAt || '-') + ')')}) Tj ET`,
+      ];
+
+      const stream = lines.join('\n');
+      const objects = [
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 340] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj',
+        '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+        `5 0 obj << /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj`,
+      ];
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj) => {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      });
+      const xrefPos = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i < offsets.length; i += 1) {
+        pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      }
+      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+      try {
+        const blob = new Blob([pdf], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kuitansi-${item.kodeTagihan}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Kuitansi ${item.bulanLabel} (.pdf) berhasil diunduh!`);
+      } catch (e) {
+        showToast('Gagal membuat file PDF di browser ini.');
+      }
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB, PROGRES & TEMA
+    // =========================================================================
+    function renderTabNav() {
+      const navList = document.getElementById('tab-nav-list');
+      if (!navList) return;
+      navList.innerHTML = TABS.map((tab) => {
+        const isActive = tab.id === activeTab;
+        const cls = isActive
+          ? 'bg-cyan-500 text-navy-950 font-bold shadow-sm'
+          : 'bg-navy-800/80 text-slate-300 hover:bg-navy-800 hover:text-white font-medium';
+        return `
+          <button
+            type="button"
+            onclick="renderTab('${tab.id}')"
+            class="shrink-0 px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${cls}"
+          >
+            ${escapeHtml(tab.short)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTab(tabId) {
+      const validTab = TABS.some((t) => t.id === tabId) ? tabId : 'cover';
+      activeTab = validTab;
+      renderTabNav();
+
+      const contentEl = document.getElementById('tab-content');
+      if (!contentEl) return;
+
+      try {
+        const renderer = TAB_RENDERERS[validTab] || renderCover;
+        contentEl.innerHTML = renderer();
+        if (validTab === 'bab1') {
+          renderSimulator();
+        }
+      } catch (err) {
+        contentEl.innerHTML = `
+          <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-6 text-rose-800 dark:text-rose-200">
+            <h3 class="font-bold text-base mb-1">Terjadi kesalahan saat merender tab</h3>
+            <p class="text-sm">${escapeHtml(err && err.message ? err.message : 'Kesalahan tak terduga')}</p>
+          </div>
+        `;
+      }
+
+      const idx = TABS.findIndex((t) => t.id === validTab);
+      const prevBtn = document.getElementById('prev-tab-btn');
+      const nextBtn = document.getElementById('next-tab-btn');
+      const progressLabel = document.getElementById('tab-progress-label');
+      const progressBar = document.getElementById('tab-progress-bar');
+
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= TABS.length - 1;
+      if (progressLabel) {
+        progressLabel.textContent = `Tab ${idx + 1} dari ${TABS.length} — ${TABS[idx] ? TABS[idx].title : ''}`;
+      }
+      if (progressBar) {
+        const pct = Math.max(9, Math.round(((idx + 1) / TABS.length) * 100));
+        progressBar.style.width = `${pct}%`;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function navigateTab(delta) {
+      const idx = TABS.findIndex((t) => t.id === activeTab);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < TABS.length) {
+        renderTab(TABS[nextIdx].id);
+      }
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      try {
+        localStorage.setItem('spp_modul_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    }
+
+    function initApp() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('spp_modul_theme');
+      } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+      renderTab('cover');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
