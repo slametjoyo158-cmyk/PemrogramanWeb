@@ -995,9 +995,17 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Route wali kelas/guru menggunakan guard 'guru' (tabel guru) + 1 RoleMiddleware berparameter
+// Ditulis eksplisit dengan GET, POST, PUT (update/edit), dan DELETE (hapus)
 Route::middleware(['auth:guru', 'role:walikelas'])->group(function () {
-    Route::resource('lateness', LatenessController::class)
-        ->except(['show']);
+    Route::get('/lateness', [LatenessController::class, 'index'])->name('lateness.index');
+    Route::get('/lateness/create', [LatenessController::class, 'create'])->name('lateness.create');
+    Route::post('/lateness', [LatenessController::class, 'store'])->name('lateness.store');
+    Route::get('/lateness/{id}/edit', [LatenessController::class, 'edit'])->name('lateness.edit');
+    Route::put('/lateness/{id}', [LatenessController::class, 'update'])->name('lateness.update');
+    Route::delete('/lateness/{id}', [LatenessController::class, 'destroy'])->name('lateness.destroy');
+
+    // Catatan: 6 baris di atas dapat pula diringkas dengan:
+    // Route::resource('lateness', LatenessController::class)->except(['show']);
 });
 
 // Route siswa menggunakan guard 'web' (tabel users) + 1 RoleMiddleware berparameter
