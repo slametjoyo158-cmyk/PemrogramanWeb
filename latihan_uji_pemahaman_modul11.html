@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latihan Uji Pemahaman &amp; Debugging LKS Web Design 2027 — Laravel 11</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    // Konfigurasi tema Tailwind (dark/light) serta tipografi Inter & JetBrains Mono
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              800: '#102a43',
+              900: '#0b192c',
+              950: '#060e1a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Styling input isian kode di dalam blok program */
+    .code-blank-input {
+      display: inline-block;
+      min-width: 96px;
+      max-width: 190px;
+      padding: 2px 8px;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: 1.5px solid #22d3ee;
+      background-color: #0f172a;
+      color: #67e8f9;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .code-blank-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+    .code-blank-correct {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.16) !important;
+      color: #6ee7b7 !important;
+    }
+    .code-blank-wrong {
+      border-color: #f43f5e !important;
+      background-color: rgba(244, 63, 94, 0.16) !important;
+      color: #fda4af !important;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header Utama Aplikasi Latihan LKS 2027 -->
+  <header class="no-print sticky top-0 z-30 bg-navy-900 text-white border-b border-cyan-500/30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-navy-950 text-xs shadow">
+          LKS 27
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+            Persiapan LKS Web Design 2027 • SMK Bhakti Persada Patebon Kendal
+          </div>
+          <h1 class="text-sm sm:text-base font-bold leading-snug">
+            Uji Pemahaman Koding, Debugging &amp; Sintak MVC (Laravel 11 Keterlambatan Siswa)
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <div id="header-timer-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 font-mono font-bold">
+          <span>Sisa Waktu:</span>
+          <span id="timer-display">45:00</span>
+        </div>
+        <button
+          type="button"
+          onclick="toggleTheme()"
+          class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-100 border border-slate-700 font-medium transition cursor-pointer"
+        >
+          Mode Gelap/Terang
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kontainer Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- VIEW 1: LOBBY / IDENTITAS PESERTA -->
+    <section id="lobby-view" class="space-y-6">
+      <div class="rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-cyan-900 text-white p-6 sm:p-8 shadow-lg border border-cyan-500/30">
+        <span class="inline-block px-3 py-1 rounded-full bg-cyan-400/20 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3">
+          Tryout &amp; Drill Kompetensi • 15 Soal Standar LKS
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight mb-2">
+          Latihan Pemahaman Koding, Debugging &amp; Penguatan Sintak MVC Laravel 11
+        </h2>
+        <p class="text-slate-200 text-sm max-w-3xl">
+          Dirancang khusus dari studi kasus <strong>Aplikasi Pencatatan Keterlambatan Siswa</strong> (Model Eloquent, Multi-Guard Auth Guru/Siswa, RoleMiddleware, Route PUT/DELETE, View Blade + Alpine.js, dan Export FPDF/Excel).
+        </p>
+
+        <div class="grid sm:grid-cols-3 gap-3 mt-6 text-xs">
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-cyan-300 font-bold uppercase text-[11px]">Bagian 1 • 5 Soal</div>
+            <div class="font-extrabold text-base mt-1">Pilihan Ganda Kompleks</div>
+            <p class="text-slate-200 mt-1">Analisis mendalam dengan lebih dari satu jawaban benar (multi-select) pada relasi Eloquent, guard auth, keamanan controller, dan routing.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-amber-300 font-bold uppercase text-[11px]">Bagian 2 • 5 Soal</div>
+            <div class="font-extrabold text-base mt-1">Debugging &amp; Sintak MVC</div>
+            <p class="text-slate-200 mt-1">Temukan penyebab error nyata Laravel 11 (MassAssignment, 419/405, relasi null, salah guard, N+1 query) dan tentukan perbaikan sintaksnya.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-emerald-300 font-bold uppercase text-[11px]">Bagian 3 • 5 Soal</div>
+            <div class="font-extrabold text-base mt-1">Melengkapi Kode Program</div>
+            <p class="text-slate-200 mt-1">Ketik langsung potongan sintaks PHP/Laravel yang hilang pada Model, AuthController, RoleMiddleware, routes/web.php, dan query FPDF.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Data Peserta &amp; Mode Pengerjaan</h3>
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            <div>
+              <label for="input-nama" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Nama Lengkap Siswa</label>
+              <input
+                type="text"
+                id="input-nama"
+                placeholder="Contoh: Ahmad Fauzi"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+            </div>
+            <div>
+              <label for="input-kelas" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Kelas / Tim LKS</label>
+              <input
+                type="text"
+                id="input-kelas"
+                value="XII PPLG — Tim LKS 2027"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-600 dark:text-slate-300">Pilih Mode Latihan</div>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              <label class="p-3.5 rounded-xl border-2 border-cyan-500 bg-cyan-50/50 dark:bg-cyan-950/30 cursor-pointer flex items-start gap-2.5">
+                <input type="radio" name="exam-mode" value="practice" checked class="mt-0.5 accent-cyan-600" />
+                <div>
+                  <div class="font-bold text-navy-900 dark:text-white text-sm">Mode Latihan Terbimbing</div>
+                  <p class="text-slate-600 dark:text-slate-300 mt-0.5">Tersedia tombol <strong>Cek Jawaban &amp; Pembahasan</strong> langsung di setiap nomor soal. Cocok untuk belajar mandiri.</p>
+                </div>
+              </label>
+              <label class="p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-navy-950 cursor-pointer flex items-start gap-2.5">
+                <input type="radio" name="exam-mode" value="lks" class="mt-0.5 accent-cyan-600" />
+                <div>
+                  <div class="font-bold text-navy-900 dark:text-white text-sm">Mode Simulasi LKS (45 Menit)</div>
+                  <p class="text-slate-600 dark:text-slate-300 mt-0.5">Pembahasan disembunyikan selama ujian berlangsung dan ditampilkan lengkap setelah dikumpulkan.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <p id="lobby-error" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
+
+          <button
+            type="button"
+            onclick="startQuiz()"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm shadow transition cursor-pointer"
+          >
+            Mulai Kerjakan 15 Soal Sekarang →
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-3 text-xs">
+          <h3 class="text-base font-extrabold text-navy-900 dark:text-white">Aturan Penilaian LKS</h3>
+          <ul class="space-y-2 text-slate-600 dark:text-slate-300 leading-relaxed">
+            <li>• <strong>Pilihan Ganda Kompleks (No. 1–5):</strong> Wajib memilih semua opsi yang benar secara tepat.</li>
+            <li>• <strong>Debugging &amp; MVC (No. 6–10):</strong> Analisis cuplikan kode yang error lalu pilih solusi terbaik.</li>
+            <li>• <strong>Melengkapi Kode (No. 11–15):</strong> Ketik sintaks PHP/Laravel sesuai konvensi. Tanda kutip tunggal (<code>'...'</code>) maupun ganda (<code>"..."</code>) keduanya diterima.</li>
+            <li>• <strong>Target Kesiapan LKS:</strong> Skor minimal <strong>80 / 100</strong> untuk kategori <em>Siap Lomba</em>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: AREA PENGERJAAN SOAL -->
+    <section id="quiz-view" class="hidden">
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Kolom Soal Utama -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+            <!-- Baris Meta Soal -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="q-number-badge" class="px-2.5 py-1 rounded-lg bg-navy-900 dark:bg-cyan-600 text-white text-xs font-extrabold">Soal 1 / 15</span>
+                <span id="q-category-badge" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-xs font-bold">Kategori</span>
+              </div>
+              <button
+                type="button"
+                id="flag-btn"
+                onclick="toggleFlag()"
+                class="px-3 py-1.5 rounded-lg border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition cursor-pointer"
+              >
+                Tandai Ragu-ragu
+              </button>
+            </div>
+
+            <!-- Konten Dinamis Soal -->
+            <div id="question-container" class="space-y-4"></div>
+
+            <!-- Tombol Cek Jawaban (Khusus Mode Latihan) -->
+            <div id="practice-check-row" class="hidden pt-2">
+              <button
+                type="button"
+                onclick="checkCurrentPracticeQuestion()"
+                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+              >
+                Cek Jawaban &amp; Lihat Pembahasan
+              </button>
+            </div>
+
+            <!-- Kotak Pembahasan Instan -->
+            <div id="instant-feedback-box" class="hidden rounded-xl p-4 border text-xs space-y-2"></div>
+
+            <!-- Navigasi Soal -->
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                id="prev-q-btn"
+                onclick="goToQuestion(currentIndex - 1)"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+              >
+                ← Soal Sebelumnya
+              </button>
+              <button
+                type="button"
+                id="next-q-btn"
+                onclick="goToQuestion(currentIndex + 1)"
+                class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-semibold shadow disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+              >
+                Soal Berikutnya →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigasi Nomor Soal -->
+        <aside class="lg:col-span-4 space-y-4">
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-500 dark:text-slate-400">Peserta</div>
+                <div id="sidebar-student-name" class="font-extrabold text-sm text-navy-900 dark:text-white">-</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-bold text-slate-500 dark:text-slate-400">Terjawab</div>
+                <div id="sidebar-answered-count" class="font-extrabold text-sm text-cyan-700 dark:text-cyan-300">0 / 15</div>
+              </div>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-navy-950 overflow-hidden">
+              <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">Navigasi Nomor Soal</div>
+              <div id="question-nav-grid" class="grid grid-cols-5 gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cyan-600 inline-block"></span> Aktif</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Terjawab</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Ragu-ragu</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-navy-800 inline-block border border-slate-300 dark:border-slate-700"></span> Kosong</div>
+            </div>
+
+            <button
+              type="button"
+              onclick="openSubmitModal()"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow transition cursor-pointer"
+            >
+              Selesai &amp; Kumpulkan Jawaban
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: HASIL & PEMBAHASAN LENGKAP -->
+    <section id="result-view" class="hidden space-y-6">
+      <div class="rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-cyan-900 text-white p-6 sm:p-8 shadow-lg border border-cyan-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Laporan Hasil Evaluasi LKS Web Design 2027</span>
+            <h2 id="res-student-title" class="text-2xl sm:text-3xl font-extrabold mt-1">-</h2>
+            <p id="res-meta-info" class="text-xs text-slate-200 mt-1">-</p>
+          </div>
+          <div class="text-center px-6 py-4 rounded-2xl bg-white/10 border border-white/20">
+            <div class="text-xs uppercase text-cyan-200 font-bold">Skor Akhir</div>
+            <div id="res-total-score" class="text-4xl font-extrabold text-white mt-0.5">0</div>
+            <div id="res-predicate" class="text-xs font-bold mt-1 px-2.5 py-0.5 rounded-full bg-cyan-500/30 text-cyan-200">-</div>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3 mt-6 text-xs">
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-cyan-200 font-semibold">Pilihan Ganda Kompleks</div>
+            <div id="res-cat-complex" class="text-xl font-extrabold mt-1">0 / 5</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-amber-200 font-semibold">Debugging &amp; Sintak MVC</div>
+            <div id="res-cat-debug" class="text-xl font-extrabold mt-1">0 / 5</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/10 border border-white/15">
+            <div class="text-emerald-200 font-semibold">Melengkapi Kode Program</div>
+            <div id="res-cat-code" class="text-xl font-extrabold mt-1">0 / 5</div>
+          </div>
+        </div>
+
+        <div class="no-print flex flex-wrap gap-3 mt-6">
+          <button
+            type="button"
+            onclick="window.print()"
+            class="px-4 py-2.5 rounded-xl bg-white text-navy-900 hover:bg-slate-100 text-xs font-bold shadow transition cursor-pointer"
+          >
+            Cetak / Simpan PDF Hasil
+          </button>
+          <button
+            type="button"
+            onclick="restartQuiz()"
+            class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 text-xs font-bold shadow transition cursor-pointer"
+          >
+            Ulangi Latihan Baru
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Review &amp; Pembahasan Lengkap (15 Soal)</h3>
+        <div id="result-review-list" class="space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Konfirmasi Pengumpulan (Pengganti confirm()) -->
+  <div id="submit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="max-w-md w-full rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-extrabold text-navy-900 dark:text-white">Konfirmasi Kumpulkan Jawaban</h3>
+      <p id="submit-modal-desc" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="closeSubmitModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer"
+        >
+          Periksa Lagi
+        </button>
+        <button
+          type="button"
+          onclick="finishQuiz()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+        >
+          Ya, Kumpulkan Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="no-print bg-navy-900 text-slate-300 border-t border-slate-800 py-4 text-xs mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+      <span>Latihan LKS Web Design 2027 • SMK Bhakti Persada Patebon Kendal (PPLG)</span>
+      <span>Materi Sumber: Aplikasi Pencatatan Keterlambatan Siswa Laravel 11</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BANK 15 SOAL LKS WEB DESIGN 2027 (MATERI KETERLAMBATAN SISWA LARAVEL 11)
+    // =========================================================================
+    const QUESTIONS = [
+      // -----------------------------------------------------------------------
+      // BAGIAN 1: PILIHAN GANDA KOMPLEKS (SOAL 1 - 5)
+      // -----------------------------------------------------------------------
+      {
+        id: 1,
+        type: 'complex',
+        categoryLabel: 'Pilihan Ganda Kompleks',
+        instruction: 'Pilih 3 pernyataan yang BENAR terkait pemetaan tabel dan relasi Eloquent pada studi kasus pencatatan keterlambatan siswa.',
+        prompt: 'Perhatikan struktur tabel lateness (siswa_id, konselor_id), users (id, kode_walikelas), dan guru (id, kode_guru). Manakah pernyataan relasi Eloquent yang tepat?',
+        options: [
+          { key: 'A', text: "Relasi konselor() pada Model Lateness memakai belongsTo(Guru::class, 'konselor_id', 'kode_guru')." },
+          { key: 'B', text: "Relasi waliKelas() pada Model User memakai belongsTo(Guru::class, 'kode_walikelas', 'id')." },
+          { key: 'C', text: 'Kolom lateness.konselor_id menyimpan nilai dari guru.id sehingga tidak perlu menentukan ownerKey.' },
+          { key: 'D', text: "Relasi siswaBinaan() pada Model Guru memakai hasMany(User::class, 'kode_walikelas', 'id')." },
+          { key: 'E', text: 'Properti protected $table tidak perlu ditulis pada Model Lateness dan Guru karena Laravel otomatis membacanya sebagai tunggal.' },
+        ],
+        answer: ['A', 'B', 'D'],
+        explanation: 'A, B, dan D benar. lateness.konselor_id berelasi ke guru.kode_guru (bukan guru.id), sedangkan users.kode_walikelas berelasi ke guru.id. Selain itu, karena nama tabel lateness dan guru bukan bentuk jamak bahasa Inggris standar, properti protected $table wajib didefinisikan.'
+      },
+      {
+        id: 2,
+        type: 'complex',
+        categoryLabel: 'Pilihan Ganda Kompleks',
+        instruction: 'Pilih 3 konfigurasi yang WAJIB dilakukan agar akun wali kelas/guru dapat login menggunakan tabel guru.',
+        prompt: 'Pada aplikasi ini, username dan password guru tersimpan di tabel guru, sedangkan akun siswa di tabel users. Apa saja yang wajib disiapkan di Laravel 11?',
+        options: [
+          { key: 'A', text: 'Model Guru harus mewarisi Illuminate\\Foundation\\Auth\\User as Authenticatable.' },
+          { key: 'B', text: "Mendaftarkan guard 'guru' dan provider 'guru' (model App\\Models\\Guru::class) di config/auth.php." },
+          { key: 'C', text: "Menambahkan $hidden = ['password', 'remember_token'] serta cast 'password' => 'hashed' pada Model Guru." },
+          { key: 'D', text: "Menghapus guard 'web' dari config/auth.php agar tidak bentrok dengan tabel guru." },
+          { key: 'E', text: 'Membuat tabel baru bernama guru_users karena Laravel tidak mendukung autentikasi dari tabel guru.' },
+        ],
+        answer: ['A', 'B', 'C'],
+        explanation: 'A, B, dan C benar. Guard web tetap dipertahankan untuk login siswa (tabel users), sementara guard guru ditambahkan berdampingan untuk autentikasi langsung ke Model Guru (tabel guru).'
+      },
+      {
+        id: 3,
+        type: 'complex',
+        categoryLabel: 'Pilihan Ganda Kompleks',
+        instruction: 'Pilih 2 praktik keamanan (security & authorization) yang diterapkan pada LatenessController.',
+        prompt: 'Bagaimana LatenessController mencegah seorang wali kelas memanipulasi data siswa atau catatan keterlambatan milik wali kelas lain?',
+        options: [
+          { key: 'A', text: "Menggunakan Lateness::where('konselor_id', optional($guru)->kode_guru)->findOrFail($id) pada edit(), update(), dan destroy()." },
+          { key: 'B', text: 'Memverifikasi bahwa siswa_id yang dikirim form benar-benar memiliki kode_walikelas = $guru->id dan tahun_ajaran aktif sebelum menyimpan.' },
+          { key: 'C', text: 'Mengambil nilai konselor_id langsung dari input <input type="hidden" name="konselor_id"> yang dikirim browser.' },
+          { key: 'D', text: 'Menggunakan Lateness::all() di method index() lalu menyembunyikan baris milik guru lain memakai CSS display: none.' },
+        ],
+        answer: ['A', 'B'],
+        explanation: 'A dan B benar. Mengandalkan input hidden atau menyembunyikan baris dengan CSS sangat tidak aman karena mudah dimodifikasi via Inspect Element. Validasi kepemilikan data wajib dilakukan di sisi server (Controller).'
+      },
+      {
+        id: 4,
+        type: 'complex',
+        categoryLabel: 'Pilihan Ganda Kompleks',
+        instruction: 'Pilih 3 pernyataan yang TEPAT mengenai Middleware dan Routing di Laravel 11.',
+        prompt: 'Pada BAB 6, kita menggunakan 1 RoleMiddleware sederhana untuk membedakan akses wali kelas dan siswa. Manakah pernyataan yang benar?',
+        options: [
+          { key: 'A', text: "Alias middleware 'role' => RoleMiddleware::class didaftarkan di bootstrap/app.php di dalam withMiddleware()." },
+          { key: 'B', text: "Grup rute wali kelas dilindungi dengan middleware(['auth:guru', 'role:walikelas'])." },
+          { key: 'C', text: "Grup rute siswa dilindungi dengan middleware(['auth:web', 'role:siswa'])." },
+          { key: 'D', text: 'Di Laravel 11, alias middleware wajib didaftarkan di file app/Http/Kernel.php pada array $routeMiddleware.' },
+          { key: 'E', text: 'Rute penghapusan data (/lateness/{id}) sebaiknya menggunakan Route::get() agar bisa dipanggil langsung lewat link.' },
+        ],
+        answer: ['A', 'B', 'C'],
+        explanation: 'A, B, dan C benar. Laravel 11 telah menyederhanakan struktur aplikasi sehingga registrasi alias middleware dilakukan di bootstrap/app.php (bukan Kernel.php). Penghapusan data wajib memakai HTTP DELETE untuk mencegah CSRF.'
+      },
+      {
+        id: 5,
+        type: 'complex',
+        categoryLabel: 'Pilihan Ganda Kompleks',
+        instruction: 'Pilih 2 pernyataan yang BENAR terkait fitur Riwayat Siswa, Filter Rentang Tanggal, dan Export FPDF/Excel.',
+        prompt: 'Perhatikan implementasi SiswaLatenessController pada BAB 12. Manakah pernyataan yang sesuai?',
+        options: [
+          { key: 'A', text: "Query riwayat dikunci dengan where('siswa_id', $siswa->id) agar siswa tidak dapat mengintip riwayat siswa lain." },
+          { key: 'B', text: "Aturan validasi 'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal' mencegah input rentang tanggal terbalik." },
+          { key: 'C', text: 'Sebelum mengembalikan response($pdf->Output("S")), kita harus mencetak echo "Berhasil" agar file PDF terbuka.' },
+          { key: 'D', text: 'Method exportExcel() tidak bisa menerima parameter filter tanggal_awal dan tanggal_akhir.' },
+        ],
+        answer: ['A', 'B'],
+        explanation: 'A dan B benar. Mencetak echo sebelum output PDF justru akan merusak header biner PDF sehingga file gagal dibuka. Parameter tanggal_awal dan tanggal_akhir diteruskan lewat query string agar hasil export sesuai filter aktif.'
+      },
+
+      // -----------------------------------------------------------------------
+      // BAGIAN 2: DEBUGGING & PENGUATAN SINTAK MVC (SOAL 6 - 10)
+      // -----------------------------------------------------------------------
+      {
+        id: 6,
+        type: 'debug',
+        categoryLabel: 'Debugging & Sintak MVC',
+        instruction: 'Analisis error pada cuplikan kode berikut dan pilih penyebab serta solusi paling tepat.',
+        prompt: 'Saat wali kelas menekan tombol Simpan pada form tambah keterlambatan, Laravel memunculkan error: Illuminate\\Database\\Eloquent\\MassAssignmentException: Add [reason] to fillable property to allow mass assignment on [App\\Models\\Lateness].',
+        code: `// app/Models/Lateness.php
+class Lateness extends Model
+{
+    protected $table = 'lateness';
+    protected $fillable = ['siswa_id', 'konselor_id', 'date', 'time'];
+}
+
+// LatenessController@store
+Lateness::create([
+    'siswa_id'    => $siswaValid->id,
+    'konselor_id' => $guru->kode_guru,
+    'date'        => $validated['date'],
+    'time'        => $validated['time'],
+    'reason'      => $validated['reason'] ?? null,
+]);`,
+        options: [
+          { key: 'A', text: "Tambahkan 'reason' ke dalam array protected $fillable pada Model Lateness." },
+          { key: 'B', text: "Hapus kolom 'reason' dari tabel lateness di phpMyAdmin." },
+          { key: 'C', text: "Ubah protected $table = 'lateness' menjadi protected $table = 'latenesses'." },
+          { key: 'D', text: 'Tambahkan @csrf pada Model Lateness.' },
+        ],
+        answer: 'A',
+        explanation: "MassAssignmentException terjadi karena method create() mencoba mengisi kolom 'reason' yang belum didaftarkan di properti protected $fillable pada Model Lateness."
+      },
+      {
+        id: 7,
+        type: 'debug',
+        categoryLabel: 'Debugging & Sintak MVC',
+        instruction: 'Temukan bug autentikasi pada LatenessController berikut.',
+        prompt: 'Guru sudah berhasil login melalui Auth::guard("guru")->attempt($credentials), tetapi saat membuka halaman /lateness, variabel $guru selalu bernilai null sehingga data siswa tidak tampil.',
+        code: `// app/Http/Controllers/LatenessController.php
+private function getGuruLogin(): ?Guru
+{
+    return auth()->user();
+}`,
+        options: [
+          { key: 'A', text: "Karena auth()->user() membaca guard default 'web' (tabel users), bukan guard 'guru'. Perbaiki menjadi Auth::guard('guru')->user()." },
+          { key: 'B', text: 'Karena method getGuruLogin() harus diubah menjadi public static.' },
+          { key: 'C', text: 'Karena tabel guru tidak boleh memiliki kolom password.' },
+          { key: 'D', text: 'Karena route /lateness harus menggunakan method POST.' },
+        ],
+        answer: 'A',
+        explanation: "Pemanggilan auth()->user() tanpa argumen guard selalu merujuk ke default guard ('web'). Karena guru login lewat guard 'guru', kita wajib mengambil datanya dengan Auth::guard('guru')->user()."
+      },
+      {
+        id: 8,
+        type: 'debug',
+        categoryLabel: 'Debugging & Sintak MVC',
+        instruction: 'Identifikasi kesalahan sintaks View Blade pada form edit berikut.',
+        prompt: 'Ketika form edit keterlambatan disubmit, browser justru mengirimkan request GET atau memicu error 419 Page Expired / 405 Method Not Allowed. Perhatikan kode Blade di bawah:',
+        code: `<form action="{{ route('lateness.update', $lateness->id) }}" method="PUT">
+    <input type="date" name="date" value="{{ $lateness->date }}">
+    <button type="submit">Update</button>
+</form>`,
+        options: [
+          { key: 'A', text: 'HTML form hanya mendukung GET/POST secara native dan lupa token CSRF. Ubah method="POST" lalu tambahkan @csrf dan @method("PUT") di dalam form.' },
+          { key: 'B', text: 'Ubah method="PUT" menjadi method="UPDATE" tanpa @csrf.' },
+          { key: 'C', text: 'Ganti route("lateness.update") menjadi route("lateness.edit").' },
+          { key: 'D', text: 'Hapus atribut action pada tag <form>.' },
+        ],
+        answer: 'A',
+        explanation: 'Standar HTML form hanya mendukung GET dan POST. Di Laravel Blade, untuk memanggil rute Route::put(), wajib memakai method="POST" disertai direktif @csrf dan method spoofing @method("PUT").'
+      },
+      {
+        id: 9,
+        type: 'debug',
+        categoryLabel: 'Debugging & Sintak MVC',
+        instruction: 'Temukan bug pada definisi relasi Eloquent berikut.',
+        prompt: 'Pada tabel lateness, kolom konselor_id berisi "GR001" (kode_guru). Namun saat menampilkan {{ optional($item->konselor)->nama_guru }} di Blade, hasilnya selalu kosong (-). Mengapa?',
+        code: `// app/Models/Lateness.php
+public function konselor()
+{
+    return $this->belongsTo(Guru::class, 'konselor_id');
+}`,
+        options: [
+          { key: 'A', text: "Parameter ke-3 (ownerKey) tidak ditulis sehingga Eloquent mencocokkan konselor_id dengan guru.id, bukan guru.kode_guru. Perbaiki menjadi belongsTo(Guru::class, 'konselor_id', 'kode_guru')." },
+          { key: 'B', text: 'Seharusnya memakai hasMany(Guru::class, "konselor_id").' },
+          { key: 'C', text: 'Nama fungsi konselor() tidak boleh huruf kecil.' },
+          { key: 'D', text: 'Karena kolom nama_guru belum di-hash menggunakan bcrypt.' },
+        ],
+        answer: 'A',
+        explanation: "Secara default, parameter ke-3 belongsTo() adalah 'id'. Karena lateness.konselor_id merujuk ke kolom non-id yaitu guru.kode_guru, kita wajib menuliskan ownerKey 'kode_guru'."
+      },
+      {
+        id: 10,
+        type: 'debug',
+        categoryLabel: 'Debugging & Sintak MVC',
+        instruction: 'Pilih perbaikan terbaik untuk mengatasi N+1 Query Problem sekaligus mencegah error null di View Blade.',
+        prompt: 'Halaman index keterlambatan terasa lambat karena menjalankan puluhan query berulang (N+1) dan sempat error "Attempt to read property name on null" ketika ada data siswa yang terhapus.',
+        code: `// Controller
+$data = Lateness::orderBy('date', 'desc')->get();
+
+// Blade
+@foreach ($data as $item)
+    <td>{{ $item->siswa->name }}</td>
+    <td>{{ $item->konselor->nama_guru }}</td>
+@endforeach`,
+        options: [
+          { key: 'A', text: "Tambahkan Eager Loading Lateness::with(['siswa', 'konselor']) di Controller dan gunakan optional($item->siswa)->name ?? '-' (atau $item->siswa?->name ?? '-') di Blade." },
+          { key: 'B', text: 'Ganti get() dengan first() agar hanya 1 data yang tampil.' },
+          { key: 'C', text: 'Hapus @foreach di Blade dan panggil Lateness::find(1) langsung di dalam HTML.' },
+          { key: 'D', text: 'Matikan APP_DEBUG di .env tanpa memperbaiki query.' },
+        ],
+        answer: 'A',
+        explanation: "with(['siswa', 'konselor']) memuat relasi secara Eager Loading (hanya sedikit query, bukan 1+N query), sedangkan optional() atau nullsafe operator (?->) mencegah crash jika relasi bernilai null."
+      },
+
+      // -----------------------------------------------------------------------
+      // BAGIAN 3: MELENGKAPI KODE PROGRAM (SOAL 11 - 15)
+      // -----------------------------------------------------------------------
+      {
+        id: 11,
+        type: 'code',
+        categoryLabel: 'Melengkapi Kode Program',
+        instruction: 'Lengkapi 3 bagian kosong pada Model Lateness.php (nama tabel, ownerKey relasi konselor, dan method Carbon untuk selisih menit).',
+        prompt: 'Lengkapi definisi tabel, relasi konselor, dan accessor durasi_menit pada app/Models/Lateness.php:',
+        template: `class Lateness extends Model
+{
+    protected $table = {{0}};
+
+    public function konselor()
+    {
+        return $this->belongsTo(Guru::class, 'konselor_id', {{1}});
+    }
+
+    public function getDurasiMenitAttribute(): int
+    {
+        $jamMasuk = Carbon::createFromTimeString('07:00:00');
+        $jamDatang = Carbon::createFromTimeString($this->time);
+        if ($jamDatang->lessThanOrEqualTo($jamMasuk)) {
+            return 0;
+        }
+        return $jamMasuk->{{2}}($jamDatang);
+    }
+}`,
+        blanks: [
+          { placeholder: "nama tabel", accepted: ["'lateness'", '"lateness"'] },
+          { placeholder: "ownerKey guru", accepted: ["'kode_guru'", '"kode_guru"'] },
+          { placeholder: "method Carbon", accepted: ['diffInMinutes'] },
+        ],
+        explanation: "1) protected $table = 'lateness'; menentukan tabel non-plural. 2) 'kode_guru' adalah ownerKey pada tabel guru. 3) diffInMinutes() menghitung selisih menit antara jam masuk 07:00:00 dan jam datang siswa."
+      },
+      {
+        id: 12,
+        type: 'code',
+        categoryLabel: 'Melengkapi Kode Program',
+        instruction: 'Lengkapi 3 bagian kosong pada AuthController::login() agar dapat mengautentikasi guru dan siswa dengan aman.',
+        prompt: 'Lengkapi proses login multi-guard dan regenerasi sesi pada app/Http/Controllers/AuthController.php:',
+        template: `public function login(Request $request)
+{
+    $credentials = $request->validate([
+        'username' => 'required|string',
+        'password' => 'required|string',
+    ]);
+
+    // 1. Login Guru / Wali Kelas (tabel guru)
+    if (Auth::guard({{0}})->attempt($credentials)) {
+        $request->session()->{{1}}();
+        return redirect()->intended(route('lateness.index'));
+    }
+
+    // 2. Login Siswa (tabel users)
+    if (Auth::guard({{2}})->attempt($credentials)) {
+        $request->session()->regenerate();
+        return redirect()->intended(route('siswa.lateness.index'));
+    }
+
+    return back()->withErrors(['username' => 'Login gagal.']);
+}`,
+        blanks: [
+          { placeholder: "guard guru", accepted: ["'guru'", '"guru"'] },
+          { placeholder: "method session", accepted: ['regenerate'] },
+          { placeholder: "guard siswa", accepted: ["'web'", '"web"'] },
+        ],
+        explanation: "1) Auth::guard('guru') memeriksa kredensial di tabel guru. 2) $request->session()->regenerate() mencegah serangan session fixation. 3) Auth::guard('web') memeriksa kredensial siswa di tabel users."
+      },
+      {
+        id: 13,
+        type: 'code',
+        categoryLabel: 'Melengkapi Kode Program',
+        instruction: 'Lengkapi 3 bagian kosong pada RoleMiddleware.php sederhana.',
+        prompt: 'Lengkapi parameter peran, pengecekan status login guard guru, dan penerusan request pada app/Http/Middleware/RoleMiddleware.php:',
+        template: `public function handle(Request $request, Closure $next, string {{0}}): Response
+{
+    if ($role === 'walikelas' || $role === 'guru') {
+        if (!Auth::guard('guru')->{{1}}()) {
+            return redirect()->route('login');
+        }
+        return {{2}}($request);
+    }
+
+    if ($role === 'siswa') {
+        if (!Auth::guard('web')->check()) {
+            return redirect()->route('login');
+        }
+        return $next($request);
+    }
+
+    abort(403, 'Akses ditolak.');
+}`,
+        blanks: [
+          { placeholder: "parameter peran", accepted: ['$role'] },
+          { placeholder: "method cek login", accepted: ['check'] },
+          { placeholder: "closure lanjut", accepted: ['$next'] },
+        ],
+        explanation: "1) Parameter $role menangkap argumen dari middleware 'role:walikelas' atau 'role:siswa'. 2) Auth::guard('guru')->check() mengecek apakah guru sudah terautentikasi. 3) return $next($request) meneruskan request ke Controller."
+      },
+      {
+        id: 14,
+        type: 'code',
+        categoryLabel: 'Melengkapi Kode Program',
+        instruction: 'Lengkapi 3 bagian kosong pada routes/web.php untuk middleware guard guru serta HTTP method PUT dan DELETE.',
+        prompt: 'Lengkapi definisi middleware dan metode HTTP eksplisit pada routes/web.php:',
+        template: `Route::middleware([{{0}}, 'role:walikelas'])->group(function () {
+    Route::get('/lateness', [LatenessController::class, 'index'])->name('lateness.index');
+    Route::get('/lateness/create', [LatenessController::class, 'create'])->name('lateness.create');
+    Route::post('/lateness', [LatenessController::class, 'store'])->name('lateness.store');
+    Route::get('/lateness/{id}/edit', [LatenessController::class, 'edit'])->name('lateness.edit');
+    Route::{{1}}('/lateness/{id}', [LatenessController::class, 'update'])->name('lateness.update');
+    Route::{{2}}('/lateness/{id}', [LatenessController::class, 'destroy'])->name('lateness.destroy');
+});`,
+        blanks: [
+          { placeholder: "middleware auth", accepted: ["'auth:guru'", '"auth:guru"'] },
+          { placeholder: "method update", accepted: ['put'] },
+          { placeholder: "method hapus", accepted: ['delete'] },
+        ],
+        explanation: "1) 'auth:guru' memastikan autentikasi dicek pada guard guru. 2) Route::put() menangani pembaruan data (@method('PUT')). 3) Route::delete() menangani penghapusan data (@method('DELETE'))."
+      },
+      {
+        id: 15,
+        type: 'code',
+        categoryLabel: 'Melengkapi Kode Program',
+        instruction: 'Lengkapi 3 bagian kosong pada SiswaLatenessController.php (ambil nilai tahun ajaran aktif, filter rentang tanggal, dan mode output string FPDF).',
+        prompt: 'Lengkapi query tahun ajaran aktif, filter whereBetween, dan output FPDF pada app/Http/Controllers/SiswaLatenessController.php:',
+        template: `$tahunAjaranAktif = TahunAjaran::where('status', 'Aktif')->{{0}}('tahun_ajaran');
+
+if ($request->filled('tanggal_awal') && $request->filled('tanggal_akhir')) {
+    $query->{{1}}('date', [$request->tanggal_awal, $request->tanggal_akhir]);
+}
+
+// Mengembalikan binary PDF FPDF sebagai Laravel Response
+return response($pdf->Output({{2}}), 200, [
+    'Content-Type' => 'application/pdf',
+]);`,
+        blanks: [
+          { placeholder: "ambil 1 kolom", accepted: ['value'] },
+          { placeholder: "filter rentang", accepted: ['whereBetween'] },
+          { placeholder: "destinasi FPDF", accepted: ["'S'", '"S"'] },
+        ],
+        explanation: "1) value('tahun_ajaran') langsung mengambil 1 nilai kolom string dari baris pertama yang cocok. 2) whereBetween('date', [$awal, $akhir]) menyaring catatan dalam rentang tanggal inklusif. 3) $pdf->Output('S') mengembalikan dokumen FPDF sebagai string biner agar aman dikirim lewat Laravel response()."
+      },
+    ];
+
+    // =========================================================================
+    // STATE APLIKASI LATIHAN
+    // =========================================================================
+    let studentName = '';
+    let studentClass = '';
+    let examMode = 'practice'; // 'practice' | 'lks'
+    let currentIndex = 0;
+    let userAnswers = {};      // { [qId]: Array<string> | string | Array<string> }
+    let flaggedIds = new Set();
+    let checkedPracticeIds = new Set();
+    let timerSeconds = 45 * 60;
+    let timerInterval = null;
+    let quizFinished = false;
+
+    // =========================================================================
+    // UTILITAS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeCodeToken(val) {
+      return String(val ?? '').trim().replace(/\s+/g, '');
+    }
+
+    function isQuestionAnswered(q) {
+      const ans = userAnswers[q.id];
+      if (q.type === 'complex') {
+        return Array.isArray(ans) && ans.length > 0;
+      }
+      if (q.type === 'debug') {
+        return typeof ans === 'string' && ans.length > 0;
+      }
+      if (q.type === 'code') {
+        return Array.isArray(ans) && ans.length === q.blanks.length && ans.every((v) => String(v || '').trim().length > 0);
+      }
+      return false;
+    }
+
+    function evaluateQuestion(q) {
+      const ans = userAnswers[q.id];
+      if (q.type === 'complex') {
+        if (!Array.isArray(ans)) return false;
+        const sortedUser = [...ans].sort().join(',');
+        const sortedKey = [...q.answer].sort().join(',');
+        return sortedUser === sortedKey;
+      }
+      if (q.type === 'debug') {
+        return ans === q.answer;
+      }
+      if (q.type === 'code') {
+        if (!Array.isArray(ans)) return false;
+        return q.blanks.every((blank, idx) => {
+          const userNorm = normalizeCodeToken(ans[idx]);
+          return blank.accepted.some((acc) => normalizeCodeToken(acc) === userNorm);
+        });
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // MULAI, TIMER & NAVIGASI
+    // =========================================================================
+    function startQuiz() {
+      const nameInput = document.getElementById('input-nama');
+      const classInput = document.getElementById('input-kelas');
+      const errEl = document.getElementById('lobby-error');
+      const modeRadio = document.querySelector('input[name="exam-mode"]:checked');
+
+      studentName = (nameInput?.value || '').trim();
+      studentClass = (classInput?.value || '').trim() || 'XII PPLG';
+      examMode = modeRadio ? modeRadio.value : 'practice';
+
+      if (!studentName) {
+        if (errEl) {
+          errEl.textContent = 'Mohon isi Nama Lengkap Siswa terlebih dahulu sebelum memulai.';
+          errEl.classList.remove('hidden');
+        }
+        nameInput?.focus();
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+
+      currentIndex = 0;
+      userAnswers = {};
+      flaggedIds = new Set();
+      checkedPracticeIds = new Set();
+      quizFinished = false;
+      timerSeconds = 45 * 60;
+
+      document.getElementById('lobby-view').classList.add('hidden');
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+
+      const timerBadge = document.getElementById('header-timer-badge');
+      if (timerBadge) {
+        timerBadge.classList.remove('hidden');
+        timerBadge.classList.add('flex');
+      }
+
+      document.getElementById('sidebar-student-name').textContent = studentName;
+      startTimer();
+      renderCurrentQuestion();
+      renderNavGrid();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        if (quizFinished) {
+          clearInterval(timerInterval);
+          return;
+        }
+        timerSeconds -= 1;
+        updateTimerDisplay();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          finishQuiz();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('timer-display');
+      if (!el) return;
+      const mins = Math.floor(Math.max(0, timerSeconds) / 60);
+      const secs = Math.max(0, timerSeconds) % 60;
+      el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function goToQuestion(idx) {
+      if (idx < 0 || idx >= QUESTIONS.length) return;
+      currentIndex = idx;
+      renderCurrentQuestion();
+      renderNavGrid();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleFlag() {
+      const q = QUESTIONS[currentIndex];
+      if (!q) return;
+      if (flaggedIds.has(q.id)) {
+        flaggedIds.delete(q.id);
+      } else {
+        flaggedIds.add(q.id);
+      }
+      renderCurrentQuestion();
+      renderNavGrid();
+    }
+
+    // =========================================================================
+    // RENDER SOAL INTERAKTIF
+    // =========================================================================
+    function renderCurrentQuestion() {
+      const q = QUESTIONS[currentIndex];
+      if (!q) return;
+
+      document.getElementById('q-number-badge').textContent = `Soal ${currentIndex + 1} / ${QUESTIONS.length}`;
+      const catBadge = document.getElementById('q-category-badge');
+      catBadge.textContent = q.categoryLabel;
+      if (q.type === 'complex') {
+        catBadge.className = 'px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-xs font-bold';
+      } else if (q.type === 'debug') {
+        catBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold';
+      } else {
+        catBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold';
+      }
+
+      const flagBtn = document.getElementById('flag-btn');
+      if (flaggedIds.has(q.id)) {
+        flagBtn.textContent = '★ Ditandai Ragu-ragu';
+        flagBtn.className = 'px-3 py-1.5 rounded-lg bg-amber-400 text-navy-950 text-xs font-bold transition cursor-pointer';
+      } else {
+        flagBtn.textContent = '☆ Tandai Ragu-ragu';
+        flagBtn.className = 'px-3 py-1.5 rounded-lg border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 transition cursor-pointer';
+      }
+
+      const container = document.getElementById('question-container');
+      let html = `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-cyan-800 dark:text-cyan-300">
+          Petunjuk: ${escapeHtml(q.instruction)}
+        </div>
+        <p class="text-sm sm:text-base font-semibold text-navy-900 dark:text-white leading-relaxed">
+          ${escapeHtml(q.prompt)}
+        </p>
+      `;
+
+      // Tipe 1: Pilihan Ganda Kompleks (Checkbox)
+      if (q.type === 'complex') {
+        const selected = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
+        html += `<div class="space-y-2.5">`;
+        q.options.forEach((opt) => {
+          const checked = selected.includes(opt.key);
+          const activeCls = checked
+            ? 'border-cyan-500 bg-cyan-50/70 dark:bg-cyan-950/40'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-950 hover:border-cyan-400/60';
+          html += `
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border ${activeCls} cursor-pointer transition text-sm">
+              <input
+                type="checkbox"
+                class="mt-1 w-4 h-4 accent-cyan-600 shrink-0"
+                ${checked ? 'checked' : ''}
+                onchange="handleComplexChange(${q.id}, '${opt.key}', this.checked)"
+              />
+              <div>
+                <span class="font-bold text-cyan-700 dark:text-cyan-300 mr-1">${opt.key}.</span>
+                <span class="text-slate-700 dark:text-slate-200">${escapeHtml(opt.text)}</span>
+              </div>
+            </label>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      // Tipe 2: Debugging & Sintak MVC (Kode + Radio)
+      if (q.type === 'debug') {
+        const selected = userAnswers[q.id] || '';
+        html += `
+          <div class="rounded-xl overflow-hidden border border-slate-700 bg-navy-950 text-slate-100">
+            <div class="px-3.5 py-2 bg-navy-900 border-b border-slate-800 text-[11px] font-mono text-amber-300 font-bold">
+              Cuplikan Kode Bermasalah (Debug)
+            </div>
+            <pre class="p-4 overflow-x-auto text-xs font-mono leading-relaxed"><code>${escapeHtml(q.code)}</code></pre>
+          </div>
+          <div class="space-y-2.5">
+        `;
+        q.options.forEach((opt) => {
+          const checked = selected === opt.key;
+          const activeCls = checked
+            ? 'border-cyan-500 bg-cyan-50/70 dark:bg-cyan-950/40'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-950 hover:border-cyan-400/60';
+          html += `
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border ${activeCls} cursor-pointer transition text-sm">
+              <input
+                type="radio"
+                name="debug-q-${q.id}"
+                class="mt-1 w-4 h-4 accent-cyan-600 shrink-0"
+                ${checked ? 'checked' : ''}
+                onchange="handleDebugChange(${q.id}, '${opt.key}')"
+              />
+              <div>
+                <span class="font-bold text-cyan-700 dark:text-cyan-300 mr-1">${opt.key}.</span>
+                <span class="text-slate-700 dark:text-slate-200">${escapeHtml(opt.text)}</span>
+              </div>
+            </label>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      // Tipe 3: Melengkapi Kode Program (Inline Inputs di dalam Blok Kode)
+      if (q.type === 'code') {
+        const currentVals = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : q.blanks.map(() => '');
+        const isCheckedPractice = examMode === 'practice' && checkedPracticeIds.has(q.id);
+
+        let renderedTemplate = escapeHtml(q.template);
+        q.blanks.forEach((blank, idx) => {
+          const val = currentVals[idx] || '';
+          let statusCls = '';
+          if (isCheckedPractice) {
+            const ok = blank.accepted.some((acc) => normalizeCodeToken(acc) === normalizeCodeToken(val));
+            statusCls = ok ? 'code-blank-correct' : 'code-blank-wrong';
+          }
+          const inputHtml = `<input type="text" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(blank.placeholder)}" value="${escapeHtml(val)}" oninput="handleCodeInput(${q.id}, ${idx}, this.value)" class="code-blank-input ${statusCls}" />`;
+          renderedTemplate = renderedTemplate.replace(`{{${idx}}}`, inputHtml);
+        });
+
+        html += `
+          <div class="rounded-xl overflow-hidden border border-slate-700 bg-navy-950 text-slate-100">
+            <div class="px-3.5 py-2 bg-navy-900 border-b border-slate-800 text-[11px] font-mono text-emerald-300 font-bold flex items-center justify-between">
+              <span>Lengkapi Sintaks Laravel 11</span>
+              <span class="text-slate-400">Ketik langsung pada kotak cyan</span>
+            </div>
+            <pre class="p-4 overflow-x-auto text-xs sm:text-[13px] font-mono leading-8"><code>${renderedTemplate}</code></pre>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+
+      // Mode Latihan: tampilkan tombol cek & kotak pembahasan jika sudah dicek
+      const practiceRow = document.getElementById('practice-check-row');
+      const feedbackBox = document.getElementById('instant-feedback-box');
+      if (examMode === 'practice') {
+        practiceRow.classList.remove('hidden');
+        if (checkedPracticeIds.has(q.id)) {
+          renderInstantFeedback(q);
+        } else {
+          feedbackBox.classList.add('hidden');
+        }
+      } else {
+        practiceRow.classList.add('hidden');
+        feedbackBox.classList.add('hidden');
+      }
+
+      document.getElementById('prev-q-btn').disabled = currentIndex === 0;
+      document.getElementById('next-q-btn').disabled = currentIndex === QUESTIONS.length - 1;
+    }
+
+    function handleComplexChange(qId, key, isChecked) {
+      const current = Array.isArray(userAnswers[qId]) ? [...userAnswers[qId]] : [];
+      if (isChecked && !current.includes(key)) {
+        current.push(key);
+      } else if (!isChecked) {
+        const idx = current.indexOf(key);
+        if (idx > -1) current.splice(idx, 1);
+      }
+      userAnswers[qId] = current;
+      checkedPracticeIds.delete(qId);
+      renderCurrentQuestion();
+      renderNavGrid();
+    }
+
+    function handleDebugChange(qId, key) {
+      userAnswers[qId] = key;
+      checkedPracticeIds.delete(qId);
+      renderCurrentQuestion();
+      renderNavGrid();
+    }
+
+    function handleCodeInput(qId, blankIdx, value) {
+      const q = QUESTIONS.find((item) => item.id === qId);
+      if (!q) return;
+      const current = Array.isArray(userAnswers[qId]) ? [...userAnswers[qId]] : q.blanks.map(() => '');
+      current[blankIdx] = value;
+      userAnswers[qId] = current;
+      checkedPracticeIds.delete(qId);
+      renderNavGrid();
+    }
+
+    function checkCurrentPracticeQuestion() {
+      const q = QUESTIONS[currentIndex];
+      if (!q) return;
+      checkedPracticeIds.add(q.id);
+      renderCurrentQuestion();
+      renderInstantFeedback(q);
+    }
+
+    function renderInstantFeedback(q) {
+      const box = document.getElementById('instant-feedback-box');
+      if (!box) return;
+      const isCorrect = evaluateQuestion(q);
+
+      let keyText = '';
+      if (q.type === 'complex') {
+        keyText = q.answer.join(', ');
+      } else if (q.type === 'debug') {
+        keyText = `Opsi ${q.answer}`;
+      } else {
+        keyText = q.blanks.map((b, i) => `(${i + 1}) ${b.accepted[0]}`).join('  |  ');
+      }
+
+      box.className = isCorrect
+        ? 'rounded-xl p-4 border border-emerald-400/60 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 text-xs space-y-1.5'
+        : 'rounded-xl p-4 border border-rose-400/60 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100 text-xs space-y-1.5';
+
+      box.innerHTML = `
+        <div class="font-extrabold text-sm">${isCorrect ? '✓ Jawaban Anda Tepat!' : '✕ Belum Tepat — Pelajari Pembahasan'}</div>
+        <div><strong>Kunci Jawaban:</strong> <span class="font-mono">${escapeHtml(keyText)}</span></div>
+        <div class="leading-relaxed"><strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}</div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function renderNavGrid() {
+      const grid = document.getElementById('question-nav-grid');
+      if (!grid) return;
+
+      let answeredCount = 0;
+      grid.innerHTML = QUESTIONS.map((q, idx) => {
+        const answered = isQuestionAnswered(q);
+        if (answered) answeredCount += 1;
+        const isCurrent = idx === currentIndex;
+        const isFlagged = flaggedIds.has(q.id);
+
+        let cls = 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700';
+        if (isCurrent) {
+          cls = 'bg-cyan-600 text-white font-extrabold ring-2 ring-cyan-300';
+        } else if (isFlagged) {
+          cls = 'bg-amber-400 text-navy-950 font-bold';
+        } else if (answered) {
+          cls = 'bg-emerald-500 text-white font-bold';
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="goToQuestion(${idx})"
+            class="h-10 rounded-xl text-xs transition cursor-pointer ${cls}"
+          >
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('sidebar-answered-count').textContent = `${answeredCount} / ${QUESTIONS.length}`;
+      const pct = Math.round((answeredCount / QUESTIONS.length) * 100);
+      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // KONFIRMASI & HASIL AKHIR
+    // =========================================================================
+    function openSubmitModal() {
+      const answeredCount = QUESTIONS.filter((q) => isQuestionAnswered(q)).length;
+      const unanswered = QUESTIONS.length - answeredCount;
+      const desc = document.getElementById('submit-modal-desc');
+      if (desc) {
+        desc.textContent = unanswered > 0
+          ? `Anda telah menjawab ${answeredCount} dari ${QUESTIONS.length} soal (masih ada ${unanswered} soal belum lengkap). Yakin ingin mengumpulkan sekarang?`
+          : `Seluruh ${QUESTIONS.length} soal sudah Anda jawab. Kumpulkan jawaban sekarang untuk melihat skor dan pembahasan lengkap?`;
+      }
+      const modal = document.getElementById('submit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSubmitModal() {
+      const modal = document.getElementById('submit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function finishQuiz() {
+      closeSubmitModal();
+      quizFinished = true;
+      clearInterval(timerInterval);
+
+      let totalCorrect = 0;
+      const catScore = { complex: 0, debug: 0, code: 0 };
+
+      QUESTIONS.forEach((q) => {
+        const ok = evaluateQuestion(q);
+        if (ok) {
+          totalCorrect += 1;
+          catScore[q.type] += 1;
+        }
+      });
+
+      const finalScore = Math.round((totalCorrect / QUESTIONS.length) * 100);
+      let predicate = 'Perlu Latihan Ulang';
+      if (finalScore >= 85) predicate = 'Sangat Siap LKS 2027';
+      else if (finalScore >= 75) predicate = 'Siap LKS (Tingkatkan Ketelitian)';
+      else if (finalScore >= 60) predicate = 'Cukup (Perkuat Debugging & Sintak)';
+
+      document.getElementById('quiz-view').classList.add('hidden');
+      document.getElementById('result-view').classList.remove('hidden');
+      document.getElementById('header-timer-badge').classList.add('hidden');
+
+      document.getElementById('res-student-title').textContent = `${studentName} — ${studentClass}`;
+      document.getElementById('res-meta-info').textContent = `Mode: ${examMode === 'lks' ? 'Simulasi LKS (45 Menit)' : 'Latihan Terbimbing'} • Benar ${totalCorrect} dari ${QUESTIONS.length} soal`;
+      document.getElementById('res-total-score').textContent = String(finalScore);
+      document.getElementById('res-predicate').textContent = predicate;
+      document.getElementById('res-cat-complex').textContent = `${catScore.complex} / 5`;
+      document.getElementById('res-cat-debug').textContent = `${catScore.debug} / 5`;
+      document.getElementById('res-cat-code').textContent = `${catScore.code} / 5`;
+
+      const reviewList = document.getElementById('result-review-list');
+      reviewList.innerHTML = QUESTIONS.map((q, idx) => {
+        const ok = evaluateQuestion(q);
+        const userAns = userAnswers[q.id];
+        let userAnsText = '(Tidak dijawab)';
+        let keyText = '';
+
+        if (q.type === 'complex') {
+          userAnsText = Array.isArray(userAns) && userAns.length ? userAns.sort().join(', ') : '(Tidak dijawab)';
+          keyText = q.answer.join(', ');
+        } else if (q.type === 'debug') {
+          userAnsText = userAns ? `Opsi ${userAns}` : '(Tidak dijawab)';
+          keyText = `Opsi ${q.answer}`;
+        } else {
+          userAnsText = Array.isArray(userAns)
+            ? q.blanks.map((_, i) => `(${i + 1}) ${userAns[i] || '-'}`).join(' | ')
+            : '(Tidak dijawab)';
+          keyText = q.blanks.map((b, i) => `(${i + 1}) ${b.accepted[0]}`).join(' | ');
+        }
+
+        const badgeCls = ok
+          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/50'
+          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/50';
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-sm text-navy-900 dark:text-white">
+                Soal ${idx + 1} • <span class="text-cyan-700 dark:text-cyan-300">${escapeHtml(q.categoryLabel)}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full border font-bold ${badgeCls}">
+                ${ok ? 'BENAR' : 'SALAH'}
+              </span>
+            </div>
+            <p class="text-slate-700 dark:text-slate-200 text-sm">${escapeHtml(q.prompt)}</p>
+            <div class="grid sm:grid-cols-2 gap-2 pt-1">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+                <div class="text-slate-500 dark:text-slate-400 font-semibold">Jawaban Anda</div>
+                <div class="font-mono font-bold text-slate-800 dark:text-slate-100 mt-0.5">${escapeHtml(userAnsText)}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                <div class="text-emerald-700 dark:text-emerald-300 font-semibold">Kunci Jawaban</div>
+                <div class="font-mono font-bold text-emerald-900 dark:text-emerald-100 mt-0.5">${escapeHtml(keyText)}</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60 text-slate-700 dark:text-slate-200 leading-relaxed">
+              <strong>Pembahasan:</strong> ${escapeHtml(q.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function restartQuiz() {
+      clearInterval(timerInterval);
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.add('hidden');
+      document.getElementById('lobby-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // TEMA GELAP / TERANG
+    // =========================================================================
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      try {
+        localStorage.setItem('lks2027_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    }
+
+    (function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('lks2027_theme');
+      } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+    })();
+  </script>
+</body>
+</html>
