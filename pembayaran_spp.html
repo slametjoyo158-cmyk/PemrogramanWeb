@@ -2457,8 +2457,8 @@ class RoleMiddleware
             return redirect()->route('login');
         }
 
-        $userRole = strtolower((string) (Auth::user()->role ?? ''));
-        $allowed  = array_map(fn ($r) => strtolower(trim($r)), $roles);
+        $userRole = strtolower((string) (Auth::user()->role ?? ''));//Berisi daftar role yang diizinkan dari parameter Middleware.
+        $allowed  = array_map(fn ($r) => strtolower(trim($r)), $roles);//Memproses setiap elemen array, trim()Menghapus spasi di awal dan akhir, strtolower()Mengubah huruf menjadi kecil.
 
         if (!in_array($userRole, $allowed, true)) {
             abort(403, 'Akses ditolak untuk peran akun Anda.');
