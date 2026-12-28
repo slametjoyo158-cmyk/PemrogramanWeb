@@ -1819,105 +1819,124 @@ if ($pathLama && Storage::disk('public')->exists($pathLama)) {
 // app/Http/Controllers/PortalSppController.php
 // Dipakai bersama oleh 2 peran: 'siswa' (tagihan sendiri) & 'orang_tua' (anak binaan)
 
-namespace App\\Http\\Controllers;
+<?php
 
-use App\\Models\\SppPembayaran;
-use App\\Models\\SppTagihan;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Storage;
+namespace App\Http\Controllers;
+
+use App\Models\SppPembayaran;
+use App\Models\SppTagihan;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class PortalSppController extends Controller
 {
-    // Daftar ID siswa yang boleh dilihat/dibayar user login
-    private function getTargetSiswaIds(): array
+    public function uploadBukti(Request $request, SppTagihan $tagihan)
     {
-        $user = auth()->user();
-        if ($user->role === 'siswa') {
-            return [$user->id];
-        }
-        if ($user->role === 'orang_tua') {
-            return $user->anakBinaan()->pluck('users.id')->all();
-        }
-        return [];
-    }
+        $user = $request->user();
 
-    public function index()
-    {
-        $targetIds = $this->getTargetSiswaIds();
+        // 1. Otorisasi Anti-IDOR (hanya siswa pemilik atau orang tua terhubung)
+        abort_unless(
+            $tagihan->bisaDiaksesOleh($user),
+            403,
+            'Anda tidak memiliki akses ke tagihan ini.'
+        );
 
-        $tagihans = SppTagihan::with(['siswa.kelas', 'pembayaranTerbaru.pengunggah', 'pembayaranTerbaru.verifikator'])
-            ->whereIn('user_id', $targetIds)
-            ->orderBy('user_id')
-            ->orderBy('tahun', 'desc')
-            ->orderBy('bulan', 'asc')
-            ->get();
+        // 2. Cek status pembayaran terbaru agar tidak double upload
+        $existing      = $tagihan->pembayaranTerbaru;
+        $isUploadUlang = $existing && $existing->status === 'ditolak';
+        $pathLama      = $existing?->bukti_bayar;
 
-        $totalLunas = $tagihans->where('status', 'lunas')->sum('nominal');
-        $totalTunggakan = $tagihans->whereIn('status', ['belum_bayar', 'ditolak'])->sum('nominal');
-
-        return view('portal.spp.index', compact('tagihans', 'totalLunas', 'totalTunggakan'));
-    }
-
-    public function store(Request $request, $tagihanId)
-    {
-        $targetIds = $this->getTargetSiswaIds();
-
-        // Anti-IDOR: hanya siswa pemilik atau orang tua dari siswa tersebut!
-        $tagihan = SppTagihan::whereIn('user_id', $targetIds)->findOrFail($tagihanId);
-
-        if (!in_array($tagihan->status, ['belum_bayar', 'ditolak'], true)) {
-            return back()->with('error', 'Tagihan ini sedang diproses atau sudah lunas.');
+        if ($existing && $existing->status === 'menunggu') {
+            return back()->with('error', 'Bukti bayar masih menunggu verifikasi Bendahara TU.');
         }
 
+        if ($existing && $existing->status === 'lunas') {
+            return back()->with('error', 'Tagihan ini sudah berstatus lunas.');
+        }
+
+        // 3. Validasi file upload
         $validated = $request->validate([
-            'tanggal_bayar' => 'required|date|before_or_equal:today',
-            'metode_bayar'  => 'required|string|max:50',
-            'bukti_bayar'   => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'bukti_bayar'      => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'catatan_pengirim' => ['nullable', 'string', 'max:255'],
+        ], [
+            'bukti_bayar.required' => 'Bukti pembayaran wajib dipilih.',
+            'bukti_bayar.file'     => 'Berkas yang diunggah tidak valid.',
+            'bukti_bayar.mimes'    => 'Format file harus JPG, JPEG, PNG, atau PDF.',
+            'bukti_bayar.max'      => 'Ukuran file maksimal 2 MB.',
         ]);
 
-        $pathBaru = $request->file('bukti_bayar')->store('bukti-spp', 'public');
+        $file = $request->file('bukti_bayar');
 
+        // 4. Pastikan folder tujuan tersedia
+        $folderRelatif = 'uploads/bukti-spp';
+        $folderTujuan  = public_path($folderRelatif);
+        File::ensureDirectoryExists($folderTujuan);
+
+        // 5. Ambil ekstensi berdasarkan isi/MIME asli (bukan getClientOriginalExtension)
+        $ext = strtolower($file->extension() ?: '');
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+            return back()->withErrors([
+                'bukti_bayar' => 'Tipe asli berkas tidak diizinkan.',
+            ]);
+        }
+
+        // 6. Buat nama file acak & unik (hindari getClientOriginalName)
+        $namaFile = sprintf(
+            'spp_%d_%s_%s.%s',
+            $tagihan->id,
+            now()->format('YmdHis'),
+            Str::random(8),
+            $ext
+        );
+        $pathBaru = $folderRelatif . '/' . $namaFile;
+
+        // 7. Pindahkan file secara manual dengan move()
+        $file->move($folderTujuan, $namaFile);
+
+        // 8. Simpan ke DB; hapus file baru jika transaksi gagal
         try {
-            DB::transaction(function () use ($tagihan, $validated, $pathBaru) {
-                $pembayaranLama = SppPembayaran::where('spp_tagihan_id', $tagihan->id)
-                    ->where('status', 'ditolak')
-                    ->latest()
-                    ->first();
-
-                $urutan = SppPembayaran::whereDate('created_at', today())->count() + 1;
-                $kode = 'PAY-' . now()->format('Ymd') . '-' . str_pad((string) $urutan, 4, '0', STR_PAD_LEFT);
-
-                SppPembayaran::create([
-                    'spp_tagihan_id'  => $tagihan->id,
-                    'user_id'         => $tagihan->user_id, // pemilik tagihan (siswa)
-                    'diunggah_oleh'   => auth()->id(),      // audit: siswa ATAU orang_tua!
-                    'kode_pembayaran' => $kode,
-                    'tanggal_bayar'   => $validated['tanggal_bayar'],
-                    'metode_bayar'    => $validated['metode_bayar'],
-                    'nominal_bayar'   => $tagihan->nominal, // wajib dari DB, bukan input form
-                    'bukti_bayar'     => $pathBaru,
-                    'status'          => 'menunggu_verifikasi',
-                ]);
-
-                $tagihan->update(['status' => 'menunggu_verifikasi']);
-
-                if ($pembayaranLama && $pembayaranLama->bukti_bayar) {
-                    Storage::disk('public')->delete($pembayaranLama->bukti_bayar);
+            DB::transaction(function () use ($tagihan, $existing, $isUploadUlang, $user, $pathBaru, $validated) {
+                if ($isUploadUlang) {
+                    $existing->update([
+                        'diunggah_oleh'    => $user->id,
+                        'bukti_bayar'      => $pathBaru,
+                        'catatan_pengirim' => $validated['catatan_pengirim'] ?? null,
+                        'catatan_admin'    => null,
+                        'status'           => 'menunggu',
+                        'verified_by'      => null,
+                        'verified_at'      => null,
+                    ]);
+                } else {
+                    SppPembayaran::create([
+                        'tagihan_id'       => $tagihan->id,
+                        'diunggah_oleh'    => $user->id,
+                        'bukti_bayar'      => $pathBaru,
+                        'catatan_pengirim' => $validated['catatan_pengirim'] ?? null,
+                        'status'           => 'menunggu',
+                    ]);
                 }
             });
-        } catch (\\Throwable $e) {
-            Storage::disk('public')->delete($pathBaru);
+        } catch (\Throwable $e) {
+            $fullBaru = public_path($pathBaru);
+            if (File::exists($fullBaru)) {
+                File::delete($fullBaru);
+            }
             throw $e;
         }
 
-        return redirect()->route('portal.spp.index')
-            ->with('success', 'Bukti pembayaran berhasil dikirim & menunggu verifikasi Bendahara TU.');
-    }
+        // 9. Hapus file lama HANYA setelah transaksi DB sukses (upload ulang)
+        if ($isUploadUlang && $pathLama && str_starts_with($pathLama, $folderRelatif . '/')) {
+            $fullLama = public_path($pathLama);
+            if (File::exists($fullLama)) {
+                File::delete($fullLama);
+            }
+        }
 
-    // Catatan: Karena file disimpan di disk 'public', preview di Blade cukup memakai:
-    // asset('storage/' . $pembayaran->bukti_bayar) atau Storage::disk('public')->url(...)
-}`;
+        return back()->with('success', 'Bukti pembayaran berhasil dikirim dan menunggu verifikasi.');
+    }
+}
 
       return `
         <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
