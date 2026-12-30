@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latihan Penguatan Sintak — Pembayaran SPP Online (Laravel 11)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com" id="tailwind-cdn-script"></script>
+  <!-- Font Inter & JetBrains Mono agar serasi dengan modul utama -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    // Konfigurasi Tailwind aman (mencegah ReferenceError jika CDN terlambat dimuat)
+    (function () {
+      const tailwindConfig = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+            colors: {
+              navy: {
+                700: '#1e3a5f',
+                800: '#102a43',
+                900: '#0b192c',
+                950: '#060e1a',
+              },
+            },
+          },
+        },
+      };
+
+      function applyTailwindConfig() {
+        try {
+          if (window.tailwind && typeof window.tailwind === 'object') {
+            window.tailwind.config = tailwindConfig;
+          }
+        } catch (err) {
+          // Abaikan error konfigurasi agar aplikasi tetap berjalan
+        }
+      }
+
+      if (typeof window.tailwind !== 'undefined') {
+        applyTailwindConfig();
+      } else {
+        const twScript = document.getElementById('tailwind-cdn-script');
+        if (twScript) {
+          twScript.addEventListener('load', applyTailwindConfig, { once: true });
+        }
+      }
+    })();
+  </script>
+  <style>
+    /* Utilitas ringan untuk scrollbar kode, pola hero, animasi kartu & cetak A4 */
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .code-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.75);
+    }
+    .hero-grid {
+      background-image: radial-gradient(rgba(34, 211, 238, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-animate {
+      animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    /* Gaya cetak laporan hasil latihan */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased overflow-x-hidden transition-colors duration-200">
+
+  <!-- Latar Ambient Dekoratif -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden no-print">
+    <div class="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-cyan-400/10 dark:bg-cyan-500/10 blur-3xl"></div>
+    <div class="absolute top-1/3 -left-32 w-80 h-80 rounded-full bg-blue-500/10 dark:bg-blue-600/10 blur-3xl"></div>
+  </div>
+
+  <!-- Header Sticky -->
+  <header class="no-print sticky top-0 z-30 bg-navy-900/95 backdrop-blur-md text-white border-b border-cyan-500/25 shadow-lg shadow-slate-950/15">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Identitas Modul -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 flex items-center justify-center text-navy-950 shadow-md shadow-cyan-500/25 ring-2 ring-white/15">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 text-[10px] sm:text-[11px] uppercase tracking-wider text-cyan-300 font-bold">
+            <span class="truncate">SMK Bhakti Persada Patebon Kendal</span>
+            <span class="hidden sm:inline-block w-1 h-1 rounded-full bg-cyan-400/60"></span>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-cyan-400/15 border border-cyan-400/30 text-cyan-200">Uji Sintak</span>
+          </div>
+          <h1 class="text-xs sm:text-sm md:text-base font-extrabold leading-snug truncate">
+            Latihan Penguatan Sintak — Project SPP Online (Laravel 11)
+          </h1>
+        </div>
+      </div>
+
+      <!-- Kontrol Timer, Mode & Tema -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Indikator Timer -->
+        <div id="header-timer-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-800/90 border border-slate-700/80 text-xs font-mono font-bold text-cyan-300">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="timer-display">00:00</span>
+        </div>
+
+        <!-- Tombol Toggle Tema Gelap / Terang -->
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 border border-slate-700/80 text-xs font-semibold transition shadow-sm cursor-pointer"
+          aria-label="Ubah mode tampilan gelap atau terang"
+        >
+          <span id="theme-toggle-icon" class="w-4 h-4 flex items-center justify-center"></span>
+          <span id="theme-toggle-label" class="hidden sm:inline">Gelap</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bilah Filter Bagian Soal -->
+    <nav aria-label="Filter Bagian Soal" class="bg-navy-950/90 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1.5 shrink-0" id="section-filter-tabs">
+          <button type="button" data-filter="all" onclick="setSectionFilter('all')" class="sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">Semua Soal (20)</button>
+          <button type="button" data-filter="code_fill" onclick="setSectionFilter('code_fill')" class="sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">A. Melengkapi Kode (10)</button>
+          <button type="button" data-filter="mcq_complex" onclick="setSectionFilter('mcq_complex')" class="sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">B. PG Kompleks (5)</button>
+          <button type="button" data-filter="true_false" onclick="setSectionFilter('true_false')" class="sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">C. Benar / Salah (5)</button>
+        </div>
+
+        <!-- Progres Mini di Header -->
+        <div class="hidden lg:flex items-center gap-2 text-xs text-slate-300 shrink-0 pl-2">
+          <span>Terjawab:</span>
+          <span id="header-answered-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold font-mono tabular-nums">0 / 20</span>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Hero Pengantar & Ringkasan Komposisi Soal -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-cyan-900 text-white p-5 sm:p-8 shadow-xl shadow-slate-950/15 border border-cyan-400/25 print-break-avoid">
+      <div class="hero-grid absolute inset-0 opacity-55 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/15 border border-cyan-300/30 text-cyan-200 text-[11px] font-bold uppercase tracking-wider">
+            <span>Evaluasi Pemahaman Sintak • RBAC 5 Peran &amp; Upload move()</span>
+          </div>
+          <h2 class="text-xl sm:text-3xl font-extrabold leading-tight tracking-tight">
+            Uji Penguasaan Kode Program <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-sky-300">Pembayaran SPP Online</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
+            Latihan ini merangkum sintak kunci dari Migration, Pivot <code class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-cyan-200">orang_tua_siswa</code>, Model &amp; Anti-IDOR <code class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-cyan-200">bisaDiaksesOleh()</code>, Upload <code class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-cyan-200">move()</code> ke <code class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-cyan-200">public/</code>, Middleware Laravel 11, Alpine.js, dan Kuitansi FPDF.
+          </p>
+        </div>
+
+        <!-- Ringkasan 3 Tipe Soal -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+          <div class="p-3 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-cyan-300 tabular-nums">10</div>
+            <div class="text-[10px] sm:text-[11px] font-bold text-slate-100 mt-0.5">Melengkapi Kode</div>
+            <div class="text-[10px] text-cyan-200/80 font-mono">50 poin</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums">5</div>
+            <div class="text-[10px] sm:text-[11px] font-bold text-slate-100 mt-0.5">PG Kompleks</div>
+            <div class="text-[10px] text-amber-200/80 font-mono">25 poin</div>
+          </div>
+          <div class="p-3 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-emerald-300 tabular-nums">5</div>
+            <div class="text-[10px] sm:text-[11px] font-bold text-slate-100 mt-0.5">Benar / Salah</div>
+            <div class="text-[10px] text-emerald-200/80 font-mono">25 poin</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Identitas Peserta & Pengaturan Mode -->
+    <section class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm print-break-avoid">
+      <div class="grid lg:grid-cols-12 gap-4 items-end">
+        <!-- Input Identitas Peserta -->
+        <div class="lg:col-span-7 grid sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label for="student-name" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Lengkap</label>
+            <input
+              type="text"
+              id="student-name"
+              placeholder="Contoh: Ahmad Fauzi"
+              oninput="updateStudentInfo('name', this.value)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+          <div>
+            <label for="student-class" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kelas</label>
+            <input
+              type="text"
+              id="student-class"
+              placeholder="Contoh: XII PPLG 1"
+              oninput="updateStudentInfo('kelas', this.value)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+          <div>
+            <label for="student-nis" class="block font-bold text-slate-700 dark:text-slate-200 mb-1">NIS / No. Absen</label>
+            <input
+              type="text"
+              id="student-nis"
+              placeholder="Contoh: 202412001"
+              oninput="updateStudentInfo('nis', this.value)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+        </div>
+
+        <!-- Switch Mode Latihan vs Ujian & Tombol Aksi -->
+        <div class="lg:col-span-5 flex flex-wrap items-center justify-start lg:justify-end gap-2 no-print">
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-navy-950 border border-slate-300/80 dark:border-slate-700/80">
+            <button
+              type="button"
+              id="mode-btn-practice"
+              onclick="setQuizMode('practice')"
+              class="px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer"
+              title="Dapat memeriksa jawaban & melihat petunjuk per soal"
+            >
+              Mode Latihan
+            </button>
+            <button
+              type="button"
+              id="mode-btn-exam"
+              onclick="setQuizMode('exam')"
+              class="px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer"
+              title="Timer 30 menit, petunjuk & cek per soal disembunyikan sampai dikumpulkan"
+            >
+              Mode Ujian (30m)
+            </button>
+          </div>
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="px-3.5 py-2.5 rounded-xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-xs font-bold transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Petunjuk Singkat Pengerjaan -->
+      <div id="mode-info-banner" class="mt-4 p-3 rounded-xl bg-cyan-50/80 dark:bg-cyan-950/30 border border-cyan-200/80 dark:border-cyan-800/60 text-xs text-slate-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2 no-print"></div>
+    </section>
+
+    <!-- Panel Hasil Akhir (Muncul setelah dikumpulkan) -->
+    <section id="result-summary-panel" class="hidden print-break-avoid"></section>
+
+    <!-- Tata Letak Utama: Daftar Soal (Kiri) + Peta Navigasi Sticky (Kanan) -->
+    <div class="grid lg:grid-cols-12 gap-6 items-start">
+      <!-- Daftar Kartu Soal -->
+      <div class="lg:col-span-8 xl:col-span-9 space-y-5" id="questions-container"></div>
+
+      <!-- Panel Navigasi Nomor Soal & Submit -->
+      <aside class="no-print lg:col-span-4 xl:col-span-3 lg:sticky lg:top-32 space-y-4">
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-navy-900 dark:text-white">Navigasi Nomor Soal</h3>
+            <span id="sidebar-progress-text" class="text-xs font-mono font-bold text-cyan-700 dark:text-cyan-300 tabular-nums">0/20</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-navy-950 overflow-hidden">
+            <div id="sidebar-progress-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Grid Tombol Nomor 1–20 -->
+          <div class="space-y-3 text-[11px]">
+            <div>
+              <div class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 text-[10px]">A. Melengkapi Kode (1–10)</div>
+              <div id="nav-grid-code" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+            <div>
+              <div class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 text-[10px]">B. PG Kompleks (11–15)</div>
+              <div id="nav-grid-mcq" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+            <div>
+              <div class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 text-[10px]">C. Benar / Salah (16–20)</div>
+              <div id="nav-grid-tf" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Legenda Warna -->
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-navy-800 border border-slate-300 dark:border-slate-700"></span>Belum dijawab</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cyan-500"></span>Terjawab</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Benar</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span>Salah / Kurang</div>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <div class="space-y-2 pt-2">
+            <button
+              type="button"
+              id="btn-submit-all"
+              onclick="requestSubmitAll()"
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-cyan-600/20 transition cursor-pointer"
+            >
+              Kumpulkan &amp; Nilai Akhir
+            </button>
+            <button
+              type="button"
+              id="btn-copy-summary"
+              onclick="copyScoreReport()"
+              class="hidden w-full py-2.5 px-4 rounded-xl bg-navy-900 dark:bg-navy-800 hover:opacity-90 text-white text-xs font-bold border border-slate-700 transition cursor-pointer"
+            >
+              Salin Rekap Nilai
+            </button>
+            <button
+              type="button"
+              id="btn-print-report"
+              onclick="window.print()"
+              class="hidden w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 text-xs font-bold transition cursor-pointer"
+            >
+              Cetak / Simpan PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Bobot Penilaian -->
+        <div class="rounded-2xl bg-slate-100/90 dark:bg-navy-900/70 border border-slate-200 dark:border-slate-800 p-4 text-[11px] text-slate-600 dark:text-slate-300 space-y-1.5">
+          <div class="font-extrabold text-navy-900 dark:text-cyan-300">Aturan Penilaian (KKM 75)</div>
+          <p>• Setiap soal bernilai maksimal <strong>5 poin</strong> (Total <strong>100 poin</strong>).</p>
+          <p>• Melengkapi kode 2 isian: <strong>2,5 poin</strong> per isian benar.</p>
+          <p>• PG Kompleks (&gt;2 opsi benar): <strong>5 poin</strong> jika semua opsi benar terpilih &amp; tidak ada opsi salah yang dicentang.</p>
+          <p>• Progres tersimpan otomatis di browser Anda.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="no-print bg-navy-900 text-slate-300 border-t border-white/10 py-5 text-xs mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-extrabold text-[10px]">LARAVEL 11</span>
+        <span>SMK Bhakti Persada Patebon Kendal • Program Keahlian PPLG</span>
+      </div>
+      <span class="text-slate-400">Referensi Modul: <strong class="text-slate-200">Slamet Joyo, M.S.T., Gr.</strong></span>
+    </div>
+  </footer>
+
+  <!-- Modal Konfirmasi Custom (Menggantikan alert/confirm) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="card-animate max-w-md w-full rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-navy-900 text-white border-b border-cyan-500/30 flex items-center justify-between">
+        <h3 id="confirm-modal-title" class="text-sm font-extrabold">Konfirmasi</h3>
+        <button type="button" onclick="closeConfirmModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer" aria-label="Tutup modal">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+        <p id="confirm-modal-message" class="leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-navy-800 transition cursor-pointer">Batal</button>
+          <button type="button" id="confirm-modal-action-btn" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer">Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-navy-900 text-white border border-cyan-400/40 shadow-xl text-xs font-semibold">
+    <span id="toast-icon" class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0"></span>
+    <span id="toast-text">Berhasil!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KOLEKSI IKON SVG INLINE (OFFLINE & TAJAM)
+    // =========================================================================
+    const ICONS = {
+      sun: '<svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+      moon: '<svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+      check: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      x: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+      alert: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      lightbulb: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
+      code: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    };
+
+    // =========================================================================
+    // 2. BANK SOAL (20 SOAL: 10 MELENGKAPI KODE, 5 PG KOMPLEKS >2 BENAR, 5 B/S)
+    // =========================================================================
+    const QUESTIONS = [
+      // ----- BAGIAN A: MELENGKAPI KODE PROGRAM (10 SOAL) -----
+      {
+        id: 1,
+        type: 'code_fill',
+        bab: 'BAB 2 • Migration',
+        level: 'Dasar',
+        lang: 'php',
+        fileLabel: 'database/migrations/..._create_spp_tables.php',
+        prompt: 'Lengkapi sintak Blueprint di bawah agar satu pasangan <code>orang_tua_id</code> dan <code>siswa_id</code> pada tabel pivot <code>orang_tua_siswa</code> tidak dapat terduplikasi.',
+        code: `Schema::create('orang_tua_siswa', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('orang_tua_id')->constrained('users')->cascadeOnDelete();
+    $table->foreignId('siswa_id')->constrained('users')->cascadeOnDelete();
+    $table->string('hubungan', 30)->default('Orang Tua');
+    $table->timestamps();
+    $table->___BLANK_1___(['orang_tua_id', 'siswa_id']);
+});`,
+        blanks: [
+          { key: '1', expected: 'unique', width: 10, placeholder: 'method' }
+        ],
+        hint: 'Constraint Schema Builder Laravel yang mencegah duplikasi nilai gabungan dua kolom.',
+        explanation: 'Method <code>$table-&gt;unique([\'orang_tua_id\', \'siswa_id\'])</code> membuat composite unique index di database sehingga pasangan orang tua dan anak yang sama tidak bisa dimasukkan lebih dari sekali.',
+      },
+      {
+        id: 2,
+        type: 'code_fill',
+        bab: 'BAB 3 • Model User',
+        level: 'Menengah',
+        lang: 'php',
+        fileLabel: 'app/Models/User.php',
+        prompt: 'Lengkapi nama method relasi Eloquent pada Model <code>User</code> agar satu akun <code>orang_tua</code> dapat terhubung ke lebih dari satu akun <code>siswa</code> melalui tabel pivot <code>orang_tua_siswa</code>.',
+        code: `public function anakBinaan()
+{
+    return $this->___BLANK_1___(User::class, 'orang_tua_siswa', 'orang_tua_id', 'siswa_id')
+        ->withPivot('hubungan')
+        ->withTimestamps();
+}`,
+        blanks: [
+          { key: '1', expected: 'belongsToMany', width: 16, placeholder: 'relasi Eloquent' }
+        ],
+        hint: 'Relasi Many-to-Many dalam Eloquent ORM yang memakai tabel pivot.',
+        explanation: 'Relasi Many-to-Many di Eloquent didefinisikan dengan <code>belongsToMany()</code>, lengkap dengan nama tabel pivot (<code>orang_tua_siswa</code>) serta foreign key masing-masing pihak.',
+      },
+      {
+        id: 3,
+        type: 'code_fill',
+        bab: 'BAB 3 • Model SppTagihan',
+        level: 'Menengah',
+        lang: 'php',
+        fileLabel: 'app/Models/SppTagihan.php',
+        prompt: 'Lengkapi rantai method Eloquent berikut untuk selalu mengambil satu record pembayaran <strong>paling baru</strong> pada relasi <code>pembayaranTerbaru()</code>.',
+        code: `public function pembayaranTerbaru()
+{
+    return $this->hasOne(SppPembayaran::class, 'spp_tagihan_id')->___BLANK_1___();
+}`,
+        blanks: [
+          { key: '1', expected: 'latestOfMany', width: 15, placeholder: 'method hasOne' }
+        ],
+        hint: 'Method bawaan Laravel pada relasi HasOne untuk memilih baris dengan ID/timestamp paling akhir.',
+        explanation: '<code>latestOfMany()</code> memudahkan pengambilan satu relasi anak terbaru (pembayaran paling mutakhir) secara efisien tanpa memuat seluruh riwayat.',
+      },
+      {
+        id: 4,
+        type: 'code_fill',
+        bab: 'BAB 3 • Otorisasi Anti-IDOR',
+        level: 'Dasar',
+        lang: 'php',
+        fileLabel: 'app/Models/SppTagihan.php',
+        prompt: 'Lengkapi ekspresi PHP 8 yang dipakai untuk memetakan aturan hak akses 5 peran pengguna secara ringkas di dalam helper <code>bisaDiaksesOleh()</code>.',
+        code: `public function bisaDiaksesOleh(User $user): bool
+{
+    return ___BLANK_1___ ($user->role) {
+        'admin', 'bendahara_tu' => true,
+        'siswa'                 => (int) $this->user_id === (int) $user->id,
+        'orang_tua'             => $user->anakBinaan()->where('users.id', $this->user_id)->exists(),
+        'wali_kelas'            => $this->siswa && $user->kelasBinaan()->where('id', $this->siswa->kelas_id)->exists(),
+        default                 => false,
+    };
+}`,
+        blanks: [
+          { key: '1', expected: 'match', width: 9, placeholder: 'keyword PHP 8' }
+        ],
+        hint: 'Ekspresi percabangan modern PHP 8 pengganti switch yang langsung mengembalikan nilai.',
+        explanation: 'Ekspresi <code>match</code> menggunakan perbandingan ketat (<code>===</code>) dan mengembalikan nilai langsung sehingga sangat cocok untuk aturan otorisasi terpusat 5 peran.',
+      },
+      {
+        id: 5,
+        type: 'code_fill',
+        bab: 'BAB 4 • Upload move()',
+        level: 'Menengah',
+        lang: 'php',
+        fileLabel: 'app/Http/Controllers/PortalSppController.php',
+        prompt: 'Lengkapi dua sintak berikut untuk mendapatkan path absolut folder <code>public/uploads/bukti-spp</code> serta memeriksa ekstensi file berdasarkan <strong>isi/MIME asli</strong> (bukan nama ekstensi dari client).',
+        code: `$folderRelatif = 'uploads/bukti-spp';
+$folderTujuan  = ___BLANK_1___($folderRelatif);
+File::ensureDirectoryExists($folderTujuan);
+
+// Ambil ekstensi berdasarkan isi/MIME asli
+$ext = strtolower($file->___BLANK_2___() ?: '');
+if (! in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+    return back()->withErrors(['bukti_bayar' => 'Tipe asli berkas tidak diizinkan.']);
+}`,
+        blanks: [
+          { key: '1', expected: 'public_path', width: 14, placeholder: 'helper path' },
+          { key: '2', expected: 'extension', width: 12, placeholder: 'method MIME' }
+        ],
+        hint: 'Isian #1 adalah helper path ke folder public Laravel; isian #2 adalah method UploadedFile yang menebak ekstensi dari MIME content (bukan getClientOriginalExtension).',
+        explanation: '<code>public_path(\'uploads/bukti-spp\')</code> menunjuk direktori absolut folder publik aplikasi, sedangkan <code>$file-&gt;extension()</code> mendeteksi tipe berkas dari isi MIME aslinya sehingga file <code>.php</code> yang di-rename menjadi <code>.jpg</code> akan terdeteksi.',
+      },
+      {
+        id: 6,
+        type: 'code_fill',
+        bab: 'BAB 4 & 5 • Upload File',
+        level: 'Dasar',
+        lang: 'php',
+        fileLabel: 'app/Http/Controllers/PortalSppController.php',
+        prompt: 'Lengkapi method pemindahan berkas bukti bayar secara manual ke folder <code>public/uploads/bukti-spp/</code> tanpa memerlukan <code>storage:link</code>.',
+        code: `$namaFile = sprintf(
+    'spp_%d_%s_%s.%s',
+    $tagihan->id,
+    now()->format('YmdHis'),
+    Str::random(12),
+    $ext
+);
+$pathBaru = $folderRelatif . '/' . $namaFile;
+
+$file->___BLANK_1___($folderTujuan, $namaFile);`,
+        blanks: [
+          { key: '1', expected: 'move', width: 9, placeholder: 'method file' }
+        ],
+        hint: 'Method UploadedFile standar untuk memindahkan berkas ke folder tujuan dengan nama file baru.',
+        explanation: '<code>$file-&gt;move($folderTujuan, $namaFile)</code> memindahkan berkas dari folder sementara PHP langsung ke <code>public/uploads/bukti-spp/</code> dengan nama acak unik.',
+      },
+      {
+        id: 7,
+        type: 'code_fill',
+        bab: 'BAB 5 & 6 • Transaksi Atomik',
+        level: 'Mahir',
+        lang: 'php',
+        fileLabel: 'app/Http/Controllers/PortalSppController.php',
+        prompt: 'Lengkapi method Eloquent pada transaksi database berikut untuk mengunci baris tagihan (<em>pessimistic locking</em>) agar terhindar dari <em>race condition</em> / klik ganda.',
+        code: `DB::transaction(function () use ($tagihan, $user, $pathBaru) {
+    $lockedTagihan = SppTagihan::with('pembayaranTerbaru')
+        ->___BLANK_1___()
+        ->findOrFail($tagihan->id);
+
+    if (in_array($lockedTagihan->status, ['menunggu_verifikasi', 'lunas'], true)) {
+        throw new \\RuntimeException('Tagihan sedang diverifikasi atau sudah lunas.');
+    }
+    // ... lanjut simpan pembayaran
+});`,
+        blanks: [
+          { key: '1', expected: 'lockForUpdate', width: 16, placeholder: 'method locking' }
+        ],
+        hint: 'Method Query Builder yang menghasilkan klausa SQL FOR UPDATE di dalam transaksi.',
+        explanation: '<code>lockForUpdate()</code> mencegah request paralel membaca atau memodifikasi baris tagihan yang sama sampai transaksi pertama selesai (commit/rollback).',
+      },
+      {
+        id: 8,
+        type: 'code_fill',
+        bab: 'BAB 6 • TuSppController',
+        level: 'Menengah',
+        lang: 'php',
+        fileLabel: 'app/Http/Controllers/TuSppController.php',
+        prompt: 'Lengkapi aturan validasi Laravel agar kolom <code>catatan_admin</code> <strong>wajib diisi</strong> hanya ketika Bendahara memilih keputusan <code>ditolak</code>.',
+        code: `$validated = $request->validate([
+    'keputusan'     => 'required|in:disetujui,ditolak',
+    'catatan_admin' => '___BLANK_1___:keputusan,ditolak|nullable|string|max:500',
+]);`,
+        blanks: [
+          { key: '1', expected: 'required_if', width: 14, placeholder: 'rule validasi' }
+        ],
+        hint: 'Rule validasi bersyarat bawaan Laravel yang diikuti parameter field,value.',
+        explanation: 'Aturan <code>required_if:keputusan,ditolak</code> memastikan Bendahara TU wajib menuliskan alasan penolakan agar siswa/orang tua tahu bagian mana yang harus diperbaiki saat upload ulang.',
+      },
+      {
+        id: 9,
+        type: 'code_fill',
+        bab: 'BAB 7 • Laravel 11 Middleware',
+        level: 'Menengah',
+        lang: 'php',
+        fileLabel: 'bootstrap/app.php',
+        prompt: 'Lengkapi pemanggilan method pada object <code>$middleware</code> di Laravel 11 untuk mendaftarkan nama singkat <code>\'role\'</code> milik <code>RoleMiddleware</code>.',
+        code: `->withMiddleware(function (Middleware $middleware) {
+    $middleware->___BLANK_1___([
+        'role' => RoleMiddleware::class,
+    ]);
+})`,
+        blanks: [
+          { key: '1', expected: 'alias', width: 9, placeholder: 'method' }
+        ],
+        hint: 'Method pada konfigurasi middleware Laravel 11 untuk membuat nama panggilan pendek route middleware.',
+        explanation: 'Di Laravel 11 tidak ada lagi <code>app/Http/Kernel.php</code>. Pendaftaran alias middleware dilakukan di <code>bootstrap/app.php</code> lewat <code>$middleware-&gt;alias([...])</code>.',
+      },
+      {
+        id: 10,
+        type: 'code_fill',
+        bab: 'BAB 8 • Blade Upload Form',
+        level: 'Dasar',
+        lang: 'blade',
+        fileLabel: 'resources/views/portal/spp/partials/modal-upload.blade.php',
+        prompt: 'Lengkapi nilai atribut encoding agar <code>$request-&gt;file(\'bukti_bayar\')</code> tidak bernilai <code>null</code>, serta helper Blade untuk menampilkan bukti dari <code>public/uploads/bukti-spp/</code>.',
+        code: `<form action="{{ route('portal.spp.store', $tagihan->id) }}"
+      method="POST"
+      enctype="___BLANK_1___">
+    @csrf
+    <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.pdf" required>
+    <button type="submit" class="btn btn-primary">Kirim Bukti</button>
+</form>
+
+{{-- Tampilkan file bukti bayar (TANPA prefix 'storage/') --}}
+<img src="{{ ___BLANK_2___($pembayaran->bukti_bayar) }}" alt="Bukti bayar">`,
+        blanks: [
+          { key: '1', expected: 'multipart/form-data', width: 22, placeholder: 'nilai enctype' },
+          { key: '2', expected: 'asset', width: 9, placeholder: 'helper Blade' }
+        ],
+        hint: 'Isian #1 adalah tipe encoding HTML wajib untuk upload berkas; isian #2 adalah helper URL file statis di folder public/.',
+        explanation: 'Tanpa <code>enctype="multipart/form-data"</code>, file upload tidak dikirim oleh browser. Karena bukti disimpan langsung di <code>public/uploads/bukti-spp/</code>, pemanggilannya cukup menggunakan <code>asset($pembayaran-&gt;bukti_bayar)</code> tanpa awalan <code>storage/</code>.',
+      },
+
+      // ----- BAGIAN B: PILIHAN GANDA KOMPLEKS — OPSI BENAR > 2 (5 SOAL) -----
+      {
+        id: 11,
+        type: 'mcq_complex',
+        bab: 'BAB 4 • Keamanan Upload move()',
+        level: 'Menengah',
+        prompt: 'Manakah langkah dan sintak berikut yang <strong>BENAR</strong> untuk mengamankan fitur upload bukti bayar menggunakan <code>move()</code> ke folder <code>public/uploads/bukti-spp/</code> pada proyek SPP ini? <em>(Pilih semua jawaban yang benar — lebih dari 2 opsi)</em>',
+        options: [
+          { id: 'A', text: 'Menggunakan <code>$file-&gt;extension()</code> untuk membaca ekstensi berdasarkan isi/MIME asli berkas (bukan <code>getClientOriginalExtension()</code>).' },
+          { id: 'B', text: 'Membuat nama file acak unik menggunakan <code>Str::random(12)</code> untuk menghindari bentrok nama dan menyembunyikan nama asli file user.' },
+          { id: 'C', text: 'Memasang file <code>.htaccess</code> berisi <code>Options -Indexes</code> dan <code>Require all denied</code> pada ekstensi skrip (<code>.php</code>, <code>.phar</code>, dll.) di server Apache.' },
+          { id: 'D', text: 'Wajib menjalankan perintah <code>php artisan storage:link</code> terlebih dahulu agar file di <code>public/uploads/bukti-spp/</code> bisa dibuka via <code>asset()</code>.' },
+          { id: 'E', text: 'Mengecek <code>str_starts_with($pathLama, \'uploads/bukti-spp/\') &amp;&amp; !str_contains($pathLama, \'..\')</code> sebelum menghapus file lama demi mencegah <em>path traversal</em>.' },
+        ],
+        correct: ['A', 'B', 'C', 'E'],
+        explanation: 'Opsi <strong>A, B, C, dan E</strong> benar karena merupakan 5 aturan emas pengamanan folder publik di BAB 4. Opsi D salah karena metode <code>move()</code> ke <code>public/</code> sengaja dipilih agar <strong>tidak membutuhkan</strong> <code>storage:link</code>.',
+      },
+      {
+        id: 12,
+        type: 'mcq_complex',
+        bab: 'BAB 1 & 3 • RBAC 5 Peran',
+        level: 'Menengah',
+        prompt: 'Berdasarkan matriks RBAC dan helper <code>SppTagihan::bisaDiaksesOleh(User $user)</code>, manakah aturan hak akses yang <strong>BENAR</strong>? <em>(Pilih semua jawaban yang benar — lebih dari 2 opsi)</em>',
+        options: [
+          { id: 'A', text: 'Peran <code>bendahara_tu</code> dan <code>admin</code> sama-sama mengembalikan <code>true</code> sehingga berhak mengakses seluruh tagihan lintas kelas.' },
+          { id: 'B', text: 'Peran <code>orang_tua</code> diizinkan mengakses tagihan jika <code>$user-&gt;anakBinaan()-&gt;where(\'users.id\', $this-&gt;user_id)-&gt;exists()</code> bernilai <code>true</code>.' },
+          { id: 'C', text: 'Peran <code>wali_kelas</code> dapat memantau tagihan kelas binaannya sekaligus menyetujui atau menolak bukti pembayaran siswa.' },
+          { id: 'D', text: 'Peran <code>admin</code> adalah satu-satunya peran yang boleh membuka halaman verifikasi <code>/tu/spp</code>.' },
+          { id: 'E', text: 'Peran <code>siswa</code> hanya diperbolehkan mengakses tagihan apabila <code>(int) $this-&gt;user_id === (int) $user-&gt;id</code>.' },
+        ],
+        correct: ['A', 'B', 'E'],
+        explanation: 'Opsi <strong>A, B, dan E</strong> benar sesuai kode <code>SppTagihan::bisaDiaksesOleh()</code>. Opsi C salah karena Wali Kelas hanya memiliki akses <strong>Read-Only</strong>. Opsi D salah karena halaman <code>/tu/spp</code> dapat diakses bersama oleh <code>bendahara_tu</code> dan <code>admin</code>.',
+      },
+      {
+        id: 13,
+        type: 'mcq_complex',
+        bab: 'BAB 7 • Auth, Session & Route',
+        level: 'Menengah',
+        prompt: 'Manakah pernyataan yang <strong>SESUAI</strong> dengan implementasi <code>AuthController</code>, <code>config/auth.php</code>, dan <code>routes/web.php</code> pada proyek SPP ini? <em>(Pilih semua jawaban yang benar — lebih dari 2 opsi)</em>',
+        options: [
+          { id: 'A', text: 'Cukup menggunakan satu guard bawaan <code>web</code> karena kelima peran pengguna disimpan dalam satu tabel <code>users</code>.' },
+          { id: 'B', text: 'Setelah <code>Auth::attempt()</code> sukses, <code>$request-&gt;session()-&gt;regenerate()</code> dipanggil untuk mencegah serangan <em>Session Fixation</em>.' },
+          { id: 'C', text: 'Tombol logout di navbar cukup memakai tautan <code>&lt;a href="{{ route(\'logout\') }}"&gt;Logout&lt;/a&gt;</code> agar tidak perlu form.' },
+          { id: 'D', text: 'Saat proses logout, <code>Auth::logout()</code> diikuti oleh <code>$request-&gt;session()-&gt;invalidate()</code> dan <code>$request-&gt;session()-&gt;regenerateToken()</code>.' },
+          { id: 'E', text: 'Endpoint <code>PATCH /tu/spp/{pembayaran}/verifikasi</code> dilindungi middleware <code>[\'auth\', \'role:bendahara_tu,admin\']</code>.' },
+        ],
+        correct: ['A', 'B', 'D', 'E'],
+        explanation: 'Opsi <strong>A, B, D, dan E</strong> tepat. Opsi C salah karena route logout wajib memakai method <code>POST</code> di dalam <code>&lt;form&gt;</code> dilengkapi direktif <code>@csrf</code> guna mencegah serangan CSRF Logout.',
+      },
+      {
+        id: 14,
+        type: 'mcq_complex',
+        bab: 'BAB 2 • Skema Database & Seeder',
+        level: 'Dasar',
+        prompt: 'Manakah pernyataan yang <strong>TEPAT</strong> mengenai struktur migration <code>create_spp_tables.php</code> dan <code>SppSeeder.php</code>? <em>(Pilih semua jawaban yang benar — lebih dari 2 opsi)</em>',
+        options: [
+          { id: 'A', text: 'Tabel <code>spp_tagihans</code> memiliki unique constraint <code>[\'user_id\', \'bulan\', \'tahun\']</code> untuk mencegah tagihan ganda pada periode yang sama.' },
+          { id: 'B', text: 'Tabel <code>spp_pembayarans</code> mencatat kolom <code>diunggah_oleh</code> dan <code>diverifikasi_oleh</code> sebagai <em>audit trail</em> ganda.' },
+          { id: 'C', text: 'Pada <code>SppSeeder</code>, penautan akun orang tua ke siswa menggunakan <code>syncWithoutDetaching()</code> agar aman dijalankan ulang.' },
+          { id: 'D', text: 'Daftar nilai enum kolom <code>status</code> pada tabel <code>spp_pembayarans</code> adalah <code>belum_bayar</code>, <code>menunggu_verifikasi</code>, <code>lunas</code>, dan <code>ditolak</code>.' },
+          { id: 'E', text: 'Kolom <code>bukti_bayar</code> menyimpan path relatif di dalam folder <code>public/</code>, contohnya <code>uploads/bukti-spp/spp_4_...jpg</code>.' },
+        ],
+        correct: ['A', 'B', 'C', 'E'],
+        explanation: 'Opsi <strong>A, B, C, dan E</strong> benar. Opsi D salah karena enum <code>[\'belum_bayar\', \'menunggu_verifikasi\', \'lunas\', \'ditolak\']</code> milik tabel <strong><code>spp_tagihans</code></strong>; sedangkan enum <code>spp_pembayarans</code> adalah <code>[\'menunggu_verifikasi\', \'disetujui\', \'ditolak\']</code>.',
+      },
+      {
+        id: 15,
+        type: 'mcq_complex',
+        bab: 'BAB 8 & 9 • Blade, Filter & FPDF',
+        level: 'Menengah',
+        prompt: 'Manakah pernyataan berikut yang <strong>BENAR</strong> terkait tampilan Blade + Alpine.js, filter server-side Bendahara TU, dan kuitansi PDF (FPDF)? <em>(Pilih semua jawaban yang benar — lebih dari 2 opsi)</em>',
+        options: [
+          { id: 'A', text: 'Memanggil <code>URL.revokeObjectURL(previewUrl)</code> sebelum membuat URL preview baru mencegah kebocoran memori browser.' },
+          { id: 'B', text: 'Menambahkan <code>-&gt;withQueryString()</code> setelah <code>paginate()</code> membuat parameter filter kelas, status, dan pencarian tidak hilang saat berpindah halaman.' },
+          { id: 'C', text: 'Bukti bayar yang diunggah dengan <code>move()</code> ke <code>public/uploads/bukti-spp/</code> wajib ditampilkan dengan <code>asset(\'storage/\' . $row-&gt;bukti_bayar)</code>.' },
+          { id: 'D', text: 'Kuitansi PDF tetap dapat diunduh oleh siswa meskipun status tagihannya masih <code>menunggu_verifikasi</code>.' },
+          { id: 'E', text: '<code>SppKuitansiController::download()</code> memanggil <code>abort_unless($tagihan-&gt;bisaDiaksesOleh(auth()-&gt;user()), 403)</code> untuk mencegah akses IDOR.' },
+        ],
+        correct: ['A', 'B', 'E'],
+        explanation: 'Opsi <strong>A, B, dan E</strong> benar. Opsi C salah karena pemanggilan file di <code>public/uploads/bukti-spp/</code> <strong>tidak memakai prefix <code>storage/</code></strong> (cukup <code>asset($row-&gt;bukti_bayar)</code>). Opsi D salah karena kuitansi hanya boleh dicetak jika status tagihan sudah <code>lunas</code>.',
+      },
+
+      // ----- BAGIAN C: BENAR / SALAH (5 SOAL) -----
+      {
+        id: 16,
+        type: 'true_false',
+        bab: 'BAB 4 • Upload move()',
+        level: 'Dasar',
+        prompt: 'Saat menggunakan <code>$file-&gt;move(public_path(\'uploads/bukti-spp\'), $namaFile)</code>, developer <strong>tetap wajib</strong> menjalankan <code>php artisan storage:link</code> agar bukti bayar bisa ditampilkan melalui <code>asset($pembayaran-&gt;bukti_bayar)</code>.',
+        correct: false,
+        explanation: '<strong>SALAH.</strong> Karena file langsung dipindahkan ke dalam folder web root <code>public/uploads/bukti-spp/</code>, tidak diperlukan symlink <code>storage:link</code>. Inilah salah satu alasan metode <code>move()</code> praktis untuk XAMPP/Laragon/shared hosting.',
+      },
+      {
+        id: 17,
+        type: 'true_false',
+        bab: 'BAB 5 • Cleanup File',
+        level: 'Menengah',
+        prompt: 'Pada <code>PortalSppController::store()</code>, penghapusan file bukti lama dilakukan <strong>setelah</strong> <code>DB::transaction()</code> berhasil, sedangkan jika transaksi gagal maka file <strong>baru</strong> yang telanjur dipindah wajib dihapus pada blok <code>catch</code>.',
+        correct: true,
+        explanation: '<strong>BENAR.</strong> Urutan ini menjaga konsistensi antara database dan penyimpanan fisik: bukti lama tidak hilang jika transaksi gagal, dan file baru yang yatim (<em>orphan file</em>) langsung dibersihkan jika terjadi exception.',
+      },
+      {
+        id: 18,
+        type: 'true_false',
+        bab: 'BAB 7 • Middleware Laravel 11',
+        level: 'Dasar',
+        prompt: 'Pada proyek Laravel 11, alias middleware <code>\'role\' =&gt; RoleMiddleware::class</code> didaftarkan di dalam file <code>app/Http/Kernel.php</code> pada properti <code>$routeMiddleware</code>.',
+        correct: false,
+        explanation: '<strong>SALAH.</strong> Laravel 11 telah menyederhanakan struktur aplikasi dan tidak lagi menggunakan <code>app/Http/Kernel.php</code>. Registrasi alias middleware dilakukan di <code>bootstrap/app.php</code> melalui <code>-&gt;withMiddleware(...)</code> dan <code>$middleware-&gt;alias([...])</code>.',
+      },
+      {
+        id: 19,
+        type: 'true_false',
+        bab: 'BAB 6 • TuSppController',
+        level: 'Menengah',
+        prompt: 'Di dalam method <code>TuSppController::destroy()</code>, data pembayaran beserta file bukti fisiknya <strong>tidak boleh dihapus</strong> apabila status pembayaran tersebut sudah <code>disetujui</code> (Lunas).',
+        correct: true,
+        explanation: '<strong>BENAR.</strong> Pada kode terdapat guard <code>if ($pembayaran-&gt;status === \'disetujui\') { return back()-&gt;with(\'error\', \'Pembayaran Lunas tidak boleh dihapus.\'); }</code> untuk menjaga integritas pembukuan dan riwayat kuitansi.',
+      },
+      {
+        id: 20,
+        type: 'true_false',
+        bab: 'BAB 6 • AdminMasterSppController',
+        level: 'Menengah',
+        prompt: 'Kombinasi <code>SppTagihan::firstOrCreate()</code> dan composite unique index <code>[\'user_id\', \'bulan\', \'tahun\']</code> membuat fitur <code>generateMassal()</code> aman apabila tombol diklik dua kali tanpa menghasilkan tagihan duplikat.',
+        correct: true,
+        explanation: '<strong>BENAR.</strong> <code>firstOrCreate()</code> mengecek apakah tagihan untuk siswa, bulan, dan tahun tersebut sudah ada sebelum menyisipkan baris baru, serta diperkuat oleh constraint unik di tingkat basis data.',
+      },
+    ];
+
+    // =========================================================================
+    // 3. STATE APLIKASI & PENYIMPANAN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'spp_syntax_quiz_v1';
+    const EXAM_DURATION_SEC = 30 * 60; // 30 menit untuk Mode Ujian
+    const MAX_SCORE_PER_Q = 5;
+    const KKM = 75;
+
+    let state = {
+      student: { name: '', kelas: '', nis: '' },
+      mode: 'practice', // 'practice' | 'exam'
+      filter: 'all',    // 'all' | 'code_fill' | 'mcq_complex' | 'true_false'
+      answers: {},      // { [id]: {1:'...', 2:'...'} | ['A','B'] | true/false }
+      checked: {},      // { [id]: true } untuk Mode Latihan
+      hintsOpen: {},    // { [id]: true }
+      submitted: false,
+      elapsedSec: 0,
+      examRemainingSec: EXAM_DURATION_SEC,
+      timerStarted: false,
+    };
+
+    let timerInterval = null;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = {
+            ...state,
+            ...parsed,
+            student: { ...state.student, ...(parsed.student || {}) },
+            answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
+            checked: parsed.checked && typeof parsed.checked === 'object' ? parsed.checked : {},
+            hintsOpen: parsed.hintsOpen && typeof parsed.hintsOpen === 'object' ? parsed.hintsOpen : {},
+          };
+        }
+      } catch (err) {
+        // Abaikan jika localStorage tidak tersedia / rusak
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Abaikan error kuota / privasi
+      }
+    }
+
+    // =========================================================================
+    // 4. UTILITAS KEAMANAN, HIGHLIGHTER KODE & TOAST/MODAL
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toast-box');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+      if (!box || !icon || !text) return;
+
+      text.textContent = message;
+      icon.innerHTML = isError ? ICONS.x : ICONS.check;
+      icon.className = isError
+        ? 'w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0'
+        : 'w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0';
+
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(window.__quizToastTimer);
+      window.__quizToastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, btnText, btnClass, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('confirm-modal-title');
+      const msgEl = document.getElementById('confirm-modal-message');
+      const btnEl = document.getElementById('confirm-modal-action-btn');
+      if (!modal || !titleEl || !msgEl || !btnEl) return;
+
+      titleEl.textContent = title;
+      msgEl.innerHTML = message;
+      btnEl.textContent = btnText;
+      btnEl.className = `px-4 py-2.5 rounded-xl text-white font-bold transition cursor-pointer ${btnClass}`;
+      confirmCallback = onConfirm;
+
+      btnEl.onclick = () => {
+        const fn = confirmCallback;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      confirmCallback = null;
+    }
+
+    // Pewarnaan sintaks satu-lintasan yang aman XSS (selaras dengan modul SPP)
+    function highlightSyntax(rawCode, lang) {
+      const src = String(rawCode ?? '');
+      const l = String(lang || '').toLowerCase();
+      const wrap = (cls, txt) => `<span class="${cls}">${escapeHtml(txt)}</span>`;
+
+      if (l === 'php' || l === 'blade') {
+        const re = /(\{\{--[\s\S]*?--\}\}|\/\/.*$|\/\*[\s\S]*?\*\/)|(@[a-zA-Z]+)|('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(\$[a-zA-Z_][a-zA-Z0-9_]*)|\b(namespace|use|class|extends|return|public|private|protected|function|fn|new|if|else|elseif|foreach|as|try|catch|throw|match|default|true|false|null|bool|string|int|in_array|strtolower|sprintf|now|abort_unless|route)\b(?!\s*=)|(\b\d+\b)/gm;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = re.exec(src)) !== null) {
+          out += escapeHtml(src.slice(last, m.index));
+          if (m[1]) out += wrap('text-slate-500 italic', m[1]);
+          else if (m[2]) out += wrap('text-fuchsia-300 font-semibold', m[2]);
+          else if (m[3]) out += wrap('text-emerald-300', m[3]);
+          else if (m[4]) out += wrap('text-sky-300', m[4]);
+          else if (m[5]) out += wrap('text-amber-300 font-semibold', m[5]);
+          else if (m[6]) out += wrap('text-orange-300', m[6]);
+          last = re.lastIndex;
+        }
+        return out + escapeHtml(src.slice(last));
+      }
+
+      return escapeHtml(src);
+    }
+
+    // Membangun blok kode interaktif dengan inline <input> tepat di posisi blank
+    function buildInteractiveCodeBlock(q) {
+      const isLocked = state.submitted || (state.mode === 'practice' && !!state.checked[q.id]);
+      const userAns = state.answers[q.id] || {};
+
+      // Ganti token ___BLANK_N___ sementara agar highlighter menangani quote dengan rapi
+      let prepared = q.code;
+      q.blanks.forEach((b) => {
+        prepared = prepared.replace(`___BLANK_${b.key}___`, `__SLOT_TOKEN_${b.key}__`);
+      });
+
+      let highlighted = highlightSyntax(prepared, q.lang);
+
+      // Ganti kembali token dengan elemen <input> yang sudah diberi status warna
+      q.blanks.forEach((b) => {
+        const val = String(userAns[b.key] || '');
+        let inputTone = 'bg-slate-800/95 border-cyan-400/70 text-cyan-100 placeholder-slate-400 focus:ring-cyan-400';
+
+        if (isLocked) {
+          const check = evaluateBlank(val, b.expected);
+          inputTone = check.isCorrect
+            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/40'
+            : 'bg-rose-950/90 border-rose-400 text-rose-200 ring-1 ring-rose-400/40';
+        }
+
+        const minWidthCh = Math.max(b.width || 12, 10);
+        const inputHtml = `<input
+          type="text"
+          data-q-id="${q.id}"
+          data-blank-key="${b.key}"
+          value="${escapeHtml(val)}"
+          placeholder="#${b.key} ${escapeHtml(b.placeholder || 'isian')}"
+          aria-label="Isian kode soal ${q.id} nomor ${b.key}"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          ${isLocked ? 'disabled' : ''}
+          style="width: ${minWidthCh}ch; max-width: 100%;"
+          oninput="handleCodeBlankInput(${q.id}, '${b.key}', this.value)"
+          onkeydown="handleCodeBlankKeydown(event, ${q.id})"
+          class="inline-block align-baseline mx-0.5 my-0.5 px-2 py-0.5 rounded-md border font-mono text-[12px] font-bold focus:outline-none focus:ring-2 transition disabled:cursor-not-allowed ${inputTone}"
+        />`;
+
+        highlighted = highlighted.replace(`__SLOT_TOKEN_${b.key}__`, inputHtml);
+      });
+
+      const badgeCls = q.lang === 'blade'
+        ? 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/30'
+        : 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30';
+
+      return `
+        <div class="rounded-2xl overflow-hidden border border-slate-700/80 bg-[#07111f] text-slate-100 shadow-inner">
+          <div class="flex items-center justify-between gap-2 px-4 py-2 bg-[#0d1c31] border-b border-slate-800/90 text-[11px]">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded border font-mono uppercase text-[10px] font-bold ${badgeCls}">${escapeHtml(q.lang)}</span>
+              <span class="font-mono text-slate-300 truncate">${escapeHtml(q.fileLabel)}</span>
+            </div>
+            <span class="shrink-0 text-[10px] text-cyan-300/90 font-semibold">${q.blanks.length} isian</span>
+          </div>
+          <pre class="code-scroll p-4 overflow-x-auto text-[12px] leading-[1.9] font-mono text-slate-100"><code>${highlighted}</code></pre>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. LOGIKA PENILAIAN (SCORING & CHECKING)
+    // =========================================================================
+    function normalizeText(str) {
+      return String(str ?? '').trim().replace(/\s+/g, ' ');
+    }
+
+    function evaluateBlank(userValue, expectedValue) {
+      const u = normalizeText(userValue);
+      const e = normalizeText(expectedValue);
+      const exactMatch = u === e;
+      const caseInsensitiveMatch = u.toLowerCase() === e.toLowerCase();
+      return {
+        isCorrect: caseInsensitiveMatch,
+        exactCase: exactMatch,
+        caseWarning: caseInsensitiveMatch && !exactMatch,
+      };
+    }
+
+    function isQuestionAnswered(q) {
+      const a = state.answers[q.id];
+      if (q.type === 'code_fill') {
+        if (!a || typeof a !== 'object') return false;
+        return q.blanks.every((b) => normalizeText(a[b.key]).length > 0);
+      }
+      if (q.type === 'mcq_complex') {
+        return Array.isArray(a) && a.length > 0;
+      }
+      if (q.type === 'true_false') {
+        return typeof a === 'boolean';
+      }
+      return false;
+    }
+
+    function evaluateQuestion(q) {
+      const a = state.answers[q.id];
+
+      if (q.type === 'code_fill') {
+        const totalBlanks = q.blanks.length;
+        let correctBlanks = 0;
+        const details = q.blanks.map((b) => {
+          const val = a && typeof a === 'object' ? (a[b.key] || '') : '';
+          const res = evaluateBlank(val, b.expected);
+          if (res.isCorrect) correctBlanks += 1;
+          return { key: b.key, userVal: normalizeText(val), expected: b.expected, ...res };
+        });
+
+        const score = Number(((correctBlanks / totalBlanks) * MAX_SCORE_PER_Q).toFixed(2));
+        const status = correctBlanks === totalBlanks ? 'correct' : (correctBlanks > 0 ? 'partial' : 'wrong');
+        return { score, status, details };
+      }
+
+      if (q.type === 'mcq_complex') {
+        const picked = Array.isArray(a) ? [...a].sort() : [];
+        const target = [...q.correct].sort();
+        const isExact = picked.length === target.length && picked.every((v, idx) => v === target[idx]);
+        const matchedCorrect = picked.filter((v) => target.includes(v)).length;
+        const wrongPicked = picked.filter((v) => !target.includes(v)).length;
+        return {
+          score: isExact ? MAX_SCORE_PER_Q : 0,
+          status: isExact ? 'correct' : 'wrong',
+          picked,
+          target,
+          matchedCorrect,
+          wrongPicked,
+        };
+      }
+
+      if (q.type === 'true_false') {
+        const isCorrect = typeof a === 'boolean' && a === q.correct;
+        return {
+          score: isCorrect ? MAX_SCORE_PER_Q : 0,
+          status: isCorrect ? 'correct' : 'wrong',
+        };
+      }
+
+      return { score: 0, status: 'wrong' };
+    }
+
+    function calculateSummary() {
+      const buckets = {
+        code_fill: { label: 'A. Melengkapi Kode', count: 0, max: 0, score: 0, correct: 0, partial: 0, wrong: 0 },
+        mcq_complex: { label: 'B. PG Kompleks (>2 Benar)', count: 0, max: 0, score: 0, correct: 0, partial: 0, wrong: 0 },
+        true_false: { label: 'C. Benar / Salah', count: 0, max: 0, score: 0, correct: 0, partial: 0, wrong: 0 },
+      };
+
+      let totalScore = 0;
+      QUESTIONS.forEach((q) => {
+        const b = buckets[q.type];
+        b.count += 1;
+        b.max += MAX_SCORE_PER_Q;
+        const ev = evaluateQuestion(q);
+        b.score += ev.score;
+        totalScore += ev.score;
+        if (ev.status === 'correct') b.correct += 1;
+        else if (ev.status === 'partial') b.partial += 1;
+        else b.wrong += 1;
+      });
+
+      totalScore = Number(totalScore.toFixed(1));
+      let predikat = 'Perlu Bimbingan';
+      let predikatCls = 'bg-rose-500/20 text-rose-200 border-rose-400/40';
+      if (totalScore >= 90) {
+        predikat = 'Sangat Kompeten (A)';
+        predikatCls = 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40';
+      } else if (totalScore >= 80) {
+        predikat = 'Kompeten (B+)';
+        predikatCls = 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40';
+      } else if (totalScore >= KKM) {
+        predikat = 'Lulus KKM (B)';
+        predikatCls = 'bg-sky-500/20 text-sky-200 border-sky-400/40';
+      } else if (totalScore >= 60) {
+        predikat = 'Cukup — Perlu Penguatan';
+        predikatCls = 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+      }
+
+      return { buckets, totalScore, passed: totalScore >= KKM, predikat, predikatCls };
+    }
+
+    // =========================================================================
+    // 6. TIMER (ELAPSED UNTUK LATIHAN, COUNTDOWN 30 MENIT UNTUK UJIAN)
+    // =========================================================================
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('timer-display');
+      const badge = document.getElementById('header-timer-badge');
+      if (!el || !badge) return;
+
+      if (state.mode === 'exam') {
+        el.textContent = formatTime(state.examRemainingSec);
+        badge.className = state.examRemainingSec <= 300
+          ? 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-900/90 border border-rose-500/60 text-xs font-mono font-bold text-rose-200 animate-pulse'
+          : 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/90 border border-amber-500/50 text-xs font-mono font-bold text-amber-300';
+      } else {
+        el.textContent = formatTime(state.elapsedSec);
+        badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-800/90 border border-slate-700/80 text-xs font-mono font-bold text-cyan-300';
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (state.submitted) return;
+        state.elapsedSec += 1;
+        if (state.mode === 'exam') {
+          state.examRemainingSec = Math.max(0, state.examRemainingSec - 1);
+          if (state.examRemainingSec === 0) {
+            finalizeSubmission(true);
+            return;
+          }
+        }
+        updateTimerDisplay();
+        if (state.elapsedSec % 5 === 0) saveState();
+      }, 1000);
+      updateTimerDisplay();
+    }
+
+    // =========================================================================
+    // 7. RENDER KARTU SOAL, NAVIGATOR & RINGKASAN NILAI
+    // =========================================================================
+    function renderFeedbackBox(q, ev) {
+      let badgeHtml = '';
+      if (ev.status === 'correct') {
+        badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold">${ICONS.check}Benar (+${ev.score} poin)</span>`;
+      } else if (ev.status === 'partial') {
+        badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/40 text-[11px] font-extrabold">${ICONS.alert}Sebagian Benar (+${ev.score} poin)</span>`;
+      } else {
+        badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-400/40 text-[11px] font-extrabold">${ICONS.x}Belum Tepat (0 poin)</span>`;
+      }
+
+      let detailHtml = '';
+      if (q.type === 'code_fill') {
+        detailHtml = `
+          <div class="grid sm:grid-cols-${q.blanks.length > 1 ? '2' : '1'} gap-2 mt-2.5">
+            ${ev.details.map((d) => `
+              <div class="p-2.5 rounded-xl border text-[11px] ${d.isCorrect ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300/70 dark:border-emerald-700/60' : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-300/70 dark:border-rose-700/60'}">
+                <div class="font-bold ${d.isCorrect ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'} flex items-center justify-between gap-2">
+                  <span>Isian #${d.key}</span>
+                  <span>${d.isCorrect ? '✓ Benar' : '✕ Keliru'}</span>
+                </div>
+                <div class="mt-1 font-mono text-slate-700 dark:text-slate-200 break-all">
+                  Jawaban: <strong>${escapeHtml(d.userVal || '(kosong)')}</strong>
+                </div>
+                ${!d.isCorrect ? `<div class="mt-0.5 font-mono text-emerald-700 dark:text-emerald-300 break-all">Kunci: <strong>${escapeHtml(d.expected)}</strong></div>` : ''}
+                ${d.caseWarning ? `<div class="mt-0.5 text-amber-700 dark:text-amber-300">Saran penulisan PSR-12: <code class="font-mono font-bold">${escapeHtml(d.expected)}</code></div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (q.type === 'mcq_complex') {
+        detailHtml = `
+          <div class="mt-2 text-[11px] text-slate-700 dark:text-slate-200">
+            Kunci jawaban tepat (semua opsi benar): <strong class="font-mono text-emerald-700 dark:text-emerald-300">${q.correct.join(', ')}</strong>
+            • Terpilih benar: <strong>${ev.matchedCorrect}/${q.correct.length}</strong>${ev.wrongPicked > 0 ? ` • Opsi keliru dipilih: <strong class="text-rose-600 dark:text-rose-400">${ev.wrongPicked}</strong>` : ''}
+          </div>
+        `;
+      } else if (q.type === 'true_false') {
+        detailHtml = `
+          <div class="mt-2 text-[11px] text-slate-700 dark:text-slate-200">
+            Kunci jawaban: <strong class="px-2 py-0.5 rounded ${q.correct ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">${q.correct ? 'BENAR' : 'SALAH'}</strong>
+          </div>
+        `;
+      }
+
+      const boxBorder = ev.status === 'correct'
+        ? 'border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-50/50 dark:bg-emerald-950/20'
+        : ev.status === 'partial'
+          ? 'border-amber-300/80 dark:border-amber-700/70 bg-amber-50/50 dark:bg-amber-950/20'
+          : 'border-rose-300/80 dark:border-rose-700/70 bg-rose-50/50 dark:bg-rose-950/20';
+
+      return `
+        <div class="mt-4 p-4 rounded-2xl border ${boxBorder} space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${badgeHtml}
+            <span class="font-bold text-slate-500 dark:text-slate-400">Pembahasan</span>
+          </div>
+          ${detailHtml}
+          <p class="text-slate-700 dark:text-slate-200 leading-relaxed pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+            ${q.explanation}
+          </p>
+        </div>
+      `;
+    }
+
+    function renderQuestionCardInner(q) {
+      const showFeedback = state.submitted || (state.mode === 'practice' && !!state.checked[q.id]);
+      const isLocked = showFeedback;
+      const ev = showFeedback ? evaluateQuestion(q) : null;
+      const hintOpen = !!state.hintsOpen[q.id] && !state.submitted && state.mode === 'practice';
+
+      const typeMeta = q.type === 'code_fill'
+        ? { label: 'Melengkapi Kode', cls: 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-400/35' }
+        : q.type === 'mcq_complex'
+          ? { label: 'PG Kompleks (>2 Benar)', cls: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-400/35' }
+          : { label: 'Benar / Salah', cls: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-400/35' };
+
+      const levelCls = q.level === 'Dasar'
+        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+        : q.level === 'Menengah'
+          ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+          : 'bg-rose-500/10 text-rose-700 dark:text-rose-300';
+
+      // Bangun area input jawaban sesuai tipe soal
+      let bodyHtml = '';
+      if (q.type === 'code_fill') {
+        bodyHtml = `
+          ${buildInteractiveCodeBlock(q)}
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Ketik hanya bagian kode yang kosong langsung di dalam kotak pada blok kode di atas.</span>
+            ${q.blanks.length > 1 ? '<span class="font-semibold text-cyan-700 dark:text-cyan-300">2,5 poin per isian benar</span>' : ''}
+          </div>
+        `;
+      } else if (q.type === 'mcq_complex') {
+        const picked = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+        bodyHtml = `
+          <div class="space-y-2.5">
+            ${q.options.map((opt) => {
+              const checked = picked.includes(opt.id);
+              const isActuallyCorrect = q.correct.includes(opt.id);
+              let cls = checked
+                ? 'bg-cyan-50/90 dark:bg-cyan-950/35 border-cyan-500 text-navy-900 dark:text-white shadow-sm'
+                : 'bg-slate-50/80 dark:bg-navy-950/60 border-slate-200 dark:border-slate-800 hover:border-cyan-400/70 text-slate-700 dark:text-slate-200';
+              let statusPill = '';
+
+              if (showFeedback) {
+                if (checked && isActuallyCorrect) {
+                  cls = 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-500 text-emerald-950 dark:text-emerald-100';
+                  statusPill = '<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Tepat Dipilih</span>';
+                } else if (!checked && isActuallyCorrect) {
+                  cls = 'bg-amber-50 dark:bg-amber-950/30 border-amber-400 text-amber-950 dark:text-amber-100';
+                  statusPill = '<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-navy-950 text-[10px] font-bold">Terlewat</span>';
+                } else if (checked && !isActuallyCorrect) {
+                  cls = 'bg-rose-50 dark:bg-rose-950/35 border-rose-500 text-rose-950 dark:text-rose-100';
+                  statusPill = '<span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">Keliru Dipilih</span>';
+                } else {
+                  cls = 'bg-slate-50/50 dark:bg-navy-950/30 border-slate-200/70 dark:border-slate-800/70 text-slate-500 dark:text-slate-400';
+                }
+              }
+
+              return `
+                <label class="flex items-start gap-3 p-3.5 rounded-2xl border transition ${isLocked ? 'cursor-default' : 'cursor-pointer'} ${cls}">
+                  <input
+                    type="checkbox"
+                    value="${opt.id}"
+                    ${checked ? 'checked' : ''}
+                    ${isLocked ? 'disabled' : ''}
+                    onchange="handleMcqToggle(${q.id}, '${opt.id}', this.checked)"
+                    class="mt-0.5 w-4 h-4 accent-cyan-600 shrink-0 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'}"
+                  />
+                  <div class="flex-1 min-w-0 flex flex-wrap items-start justify-between gap-2 text-xs sm:text-[13px] leading-relaxed">
+                    <span><strong class="font-mono text-cyan-700 dark:text-cyan-400 mr-1.5">${opt.id}.</strong>${opt.text}</span>
+                    ${statusPill}
+                  </div>
+                </label>
+              `;
+            }).join('')}
+          </div>
+          <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            Dipilih saat ini: <strong id="mcq-count-${q.id}" class="font-mono text-cyan-700 dark:text-cyan-300">${picked.length} opsi</strong> (Wajib lebih dari 2 opsi benar).
+          </div>
+        `;
+      } else if (q.type === 'true_false') {
+        const val = state.answers[q.id];
+        const options = [
+          { value: true, label: 'BENAR', sub: 'Pernyataan sesuai dengan kode/materi modul' },
+          { value: false, label: 'SALAH', sub: 'Pernyataan bertentangan dengan kode/materi modul' },
+        ];
+        bodyHtml = `
+          <div class="grid sm:grid-cols-2 gap-3">
+            ${options.map((opt) => {
+              const selected = val === opt.value;
+              let cls = selected
+                ? (opt.value
+                  ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-500 text-emerald-900 dark:text-emerald-100 ring-1 ring-emerald-400/40'
+                  : 'bg-rose-50 dark:bg-rose-950/35 border-rose-500 text-rose-900 dark:text-rose-100 ring-1 ring-rose-400/40')
+                : 'bg-slate-50/80 dark:bg-navy-950/60 border-slate-200 dark:border-slate-800 hover:border-cyan-400 text-slate-700 dark:text-slate-200';
+
+              if (showFeedback) {
+                if (opt.value === q.correct) {
+                  cls = 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-500 text-emerald-950 dark:text-emerald-100';
+                } else if (selected && opt.value !== q.correct) {
+                  cls = 'bg-rose-50 dark:bg-rose-950/35 border-rose-500 text-rose-950 dark:text-rose-100';
+                } else {
+                  cls = 'bg-slate-50/50 dark:bg-navy-950/30 border-slate-200/70 dark:border-slate-800/70 text-slate-400';
+                }
+              }
+
+              return `
+                <button
+                  type="button"
+                  ${isLocked ? 'disabled' : ''}
+                  onclick="handleTrueFalsePick(${q.id}, ${opt.value})"
+                  class="text-left p-4 rounded-2xl border-2 transition flex items-center gap-3 ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'} ${cls}"
+                >
+                  <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center font-extrabold text-sm ${opt.value ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">
+                    ${opt.value ? ICONS.check : ICONS.x}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-sm">${opt.label}</div>
+                    <div class="text-[11px] opacity-80 leading-snug mt-0.5">${opt.sub}</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Tombol bawah khusus Mode Latihan
+      const actionBarHtml = (!state.submitted && state.mode === 'practice') ? `
+        <div class="no-print mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            ${q.hint ? `
+              <button
+                type="button"
+                onclick="toggleHint(${q.id})"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-300/70 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-xs font-bold transition cursor-pointer"
+              >
+                ${ICONS.lightbulb}
+                <span>${hintOpen ? 'Sembunyikan Petunjuk' : 'Petunjuk'}</span>
+              </button>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            ${showFeedback ? `
+              <button
+                type="button"
+                onclick="retryQuestion(${q.id})"
+                class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 text-xs font-bold transition cursor-pointer"
+              >
+                Ulangi Soal Ini
+              </button>
+            ` : `
+              <button
+                type="button"
+                onclick="checkSingleQuestion(${q.id})"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-900 dark:bg-cyan-600 hover:opacity-90 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+              >
+                ${ICONS.check}
+                <span>Periksa Jawaban</span>
+              </button>
+            `}
+          </div>
+        </div>
+        ${hintOpen ? `
+          <div class="no-print mt-3 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
+            <strong>Petunjuk:</strong> ${escapeHtml(q.hint)}
+          </div>
+        ` : ''}
+      ` : '';
+
+      // Border indikator status kartu setelah dicek/dinilai
+      let cardBorder = 'border-slate-200/90 dark:border-slate-800';
+      if (showFeedback && ev) {
+        cardBorder = ev.status === 'correct'
+          ? 'border-emerald-400/70 dark:border-emerald-700/80'
+          : ev.status === 'partial'
+            ? 'border-amber-400/70 dark:border-amber-700/80'
+            : 'border-rose-400/70 dark:border-rose-700/80';
+      }
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-navy-900 border ${cardBorder} p-4 sm:p-6 shadow-sm transition card-animate print-break-avoid">
+          <!-- Header Soal -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-navy-900 to-cyan-700 text-white font-mono font-extrabold text-xs flex items-center justify-center shadow-sm">
+                ${String(q.id).padStart(2, '0')}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${typeMeta.cls}">${typeMeta.label}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300">${escapeHtml(q.bab)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${levelCls}">${q.level}</span>
+            </div>
+            <span class="text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500">5 poin</span>
+          </div>
+
+          <!-- Teks Pertanyaan -->
+          <p class="text-sm sm:text-[15px] font-semibold text-navy-900 dark:text-slate-100 leading-relaxed mb-4">
+            ${q.prompt}
+          </p>
+
+          <!-- Isi Jawaban / Blok Kode -->
+          ${bodyHtml}
+
+          <!-- Aksi Mode Latihan -->
+          ${actionBarHtml}
+
+          <!-- Pembahasan -->
+          ${showFeedback && ev ? renderFeedbackBox(q, ev) : ''}
+        </div>
+      `;
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questions-container');
+      if (!container) return;
+
+      const filtered = state.filter === 'all'
+        ? QUESTIONS
+        : QUESTIONS.filter((q) => q.type === state.filter);
+
+      const sectionHeaders = {
+        code_fill: { title: 'Bagian A — Melengkapi Kode Program (10 Soal)', desc: 'Isi potongan sintak Laravel 11 / PHP / Blade yang kosong langsung di dalam editor kode.', badge: '50 Poin' },
+        mcq_complex: { title: 'Bagian B — Pilihan Ganda Kompleks (5 Soal)', desc: 'Setiap soal memiliki lebih dari 2 opsi jawaban benar (3 atau 4 opsi). Centang seluruh opsi yang tepat.', badge: '25 Poin' },
+        true_false: { title: 'Bagian C — Pilihan Benar / Salah (5 Soal)', desc: 'Tentukan apakah setiap pernyataan sesuai dengan implementasi proyek Pembayaran SPP Online.', badge: '25 Poin' },
+      };
+
+      let html = '';
+      let lastType = null;
+      filtered.forEach((q) => {
+        if (q.type !== lastType) {
+          const sh = sectionHeaders[q.type];
+          html += `
+            <div class="pt-2 pb-1 flex flex-wrap items-center justify-between gap-2 border-b-2 border-cyan-500/30">
+              <div>
+                <h3 class="text-base sm:text-lg font-extrabold text-navy-900 dark:text-white">${sh.title}</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300">${sh.desc}</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-navy-900 dark:bg-cyan-500/20 text-cyan-300 text-xs font-bold font-mono">${sh.badge}</span>
+            </div>
+          `;
+          lastType = q.type;
+        }
+        html += `<article id="q-card-${q.id}" class="scroll-mt-36">${renderQuestionCardInner(q)}</article>`;
+      });
+
+      container.innerHTML = html;
+      updateNavAndProgress();
+    }
+
+    function refreshSingleCard(qId) {
+      const q = QUESTIONS.find((item) => item.id === qId);
+      const cardEl = document.getElementById(`q-card-${qId}`);
+      if (q && cardEl) {
+        cardEl.innerHTML = renderQuestionCardInner(q);
+      }
+      updateNavAndProgress();
+    }
+
+    function updateNavAndProgress() {
+      const answeredCount = QUESTIONS.filter(isQuestionAnswered).length;
+      const pct = Math.round((answeredCount / QUESTIONS.length) * 100);
+
+      const headerBadge = document.getElementById('header-answered-badge');
+      const sidebarText = document.getElementById('sidebar-progress-text');
+      const sidebarBar = document.getElementById('sidebar-progress-bar');
+      if (headerBadge) headerBadge.textContent = `${answeredCount} / ${QUESTIONS.length}`;
+      if (sidebarText) sidebarText.textContent = `${answeredCount}/${QUESTIONS.length} (${pct}%)`;
+      if (sidebarBar) sidebarBar.style.width = `${pct}%`;
+
+      const buildGrid = (type, targetId) => {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        el.innerHTML = QUESTIONS.filter((q) => q.type === type).map((q) => {
+          const answered = isQuestionAnswered(q);
+          const showEval = state.submitted || (state.mode === 'practice' && !!state.checked[q.id]);
+          let btnCls = 'bg-slate-100 dark:bg-navy-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-cyan-400';
+
+          if (showEval) {
+            const ev = evaluateQuestion(q);
+            btnCls = ev.status === 'correct'
+              ? 'bg-emerald-500 border-emerald-600 text-white'
+              : ev.status === 'partial'
+                ? 'bg-amber-500 border-amber-600 text-navy-950'
+                : 'bg-rose-500 border-rose-600 text-white';
+          } else if (answered) {
+            btnCls = 'bg-cyan-600 border-cyan-700 text-white';
+          }
+
+          return `
+            <button
+              type="button"
+              onclick="jumpToQuestion(${q.id})"
+              class="h-9 rounded-xl border font-mono text-xs font-bold transition cursor-pointer hover:scale-105 ${btnCls}"
+              aria-label="Lompat ke soal ${q.id}"
+            >
+              ${q.id}
+            </button>
+          `;
+        }).join('');
+      };
+
+      buildGrid('code_fill', 'nav-grid-code');
+      buildGrid('mcq_complex', 'nav-grid-mcq');
+      buildGrid('true_false', 'nav-grid-tf');
+
+      // Perbarui status aktif tab filter bagian
+      document.querySelectorAll('.sec-tab-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-filter') === state.filter;
+        btn.className = active
+          ? 'sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-cyan-400 to-sky-400 text-navy-950 shadow-sm transition cursor-pointer whitespace-nowrap'
+          : 'sec-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-navy-800 transition cursor-pointer whitespace-nowrap';
+      });
+
+      // Perbarui mode switch & info banner
+      const practiceBtn = document.getElementById('mode-btn-practice');
+      const examBtn = document.getElementById('mode-btn-exam');
+      const modeBanner = document.getElementById('mode-info-banner');
+      if (practiceBtn && examBtn) {
+        practiceBtn.className = state.mode === 'practice'
+          ? 'px-3 py-2 rounded-lg text-xs font-extrabold bg-cyan-600 text-white shadow-sm transition cursor-pointer'
+          : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-navy-900 dark:hover:text-white transition cursor-pointer';
+        examBtn.className = state.mode === 'exam'
+          ? 'px-3 py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-navy-950 shadow-sm transition cursor-pointer'
+          : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-navy-900 dark:hover:text-white transition cursor-pointer';
+      }
+      if (modeBanner) {
+        modeBanner.innerHTML = state.mode === 'practice'
+          ? '<span><strong>Mode Latihan Aktif:</strong> Anda dapat memakai tombol <em>Petunjuk</em> dan <em>Periksa Jawaban</em> langsung di setiap soal untuk penguatan bertahap.</span><span class="font-mono text-[11px] font-bold text-cyan-700 dark:text-cyan-300">Tekan Enter di kotak kode untuk langsung cek</span>'
+          : '<span><strong>Mode Ujian Aktif (30 Menit):</strong> Petunjuk dan cek per soal dinonaktifkan. Semua jawaban dinilai serentak setelah Anda menekan <em>Kumpulkan &amp; Nilai Akhir</em>.</span><span class="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300">Otomatis terkumpul saat waktu habis</span>';
+      }
+
+      // Tombol submit vs aksi pasca-submit
+      const submitBtn = document.getElementById('btn-submit-all');
+      const copyBtn = document.getElementById('btn-copy-summary');
+      const printBtn = document.getElementById('btn-print-report');
+      if (submitBtn) {
+        submitBtn.classList.toggle('hidden', state.submitted);
+      }
+      if (copyBtn) {
+        copyBtn.classList.toggle('hidden', !state.submitted);
+      }
+      if (printBtn) {
+        printBtn.classList.toggle('hidden', !state.submitted);
+      }
+    }
+
+    function renderResultSummary() {
+      const panel = document.getElementById('result-summary-panel');
+      if (!panel) return;
+
+      if (!state.submitted) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      const sum = calculateSummary();
+      const sName = state.student.name.trim() || 'Peserta Didik';
+      const sClass = state.student.kelas.trim() || '-';
+      const sNis = state.student.nis.trim() || '-';
+      const duration = formatTime(state.elapsedSec);
+
+      panel.classList.remove('hidden');
+      panel.innerHTML = `
+        <div class="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-slate-900 text-white border ${sum.passed ? 'border-emerald-400/50' : 'border-amber-400/50'} p-5 sm:p-8 shadow-xl space-y-6 card-animate">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-extrabold ${sum.predikatCls}">
+                ${sum.passed ? ICONS.check : ICONS.alert}
+                <span>${sum.predikat}</span>
+              </div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">Laporan Hasil Uji Pemahaman Sintak</h3>
+              <p class="text-xs sm:text-sm text-slate-300">
+                Peserta: <strong class="text-white">${escapeHtml(sName)}</strong> • Kelas: <strong class="text-white">${escapeHtml(sClass)}</strong> • NIS: <strong class="font-mono text-white">${escapeHtml(sNis)}</strong> • Durasi: <strong class="font-mono text-cyan-300">${duration}</strong>
+              </p>
+            </div>
+
+            <!-- Skor Lingkaran / Angka Besar -->
+            <div class="flex items-center gap-4 px-5 py-4 rounded-2xl bg-white/10 border border-white/15 shrink-0">
+              <div class="text-center">
+                <div class="text-[11px] uppercase tracking-wider font-bold text-slate-300">Nilai Akhir</div>
+                <div class="text-4xl sm:text-5xl font-extrabold tabular-nums ${sum.passed ? 'text-emerald-300' : 'text-amber-300'}">${sum.totalScore}</div>
+                <div class="text-[11px] text-slate-400 font-mono">dari 100 poin</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rincian Per Bagian -->
+          <div class="grid sm:grid-cols-3 gap-3 text-xs">
+            ${Object.values(sum.buckets).map((b) => {
+              const pct = Math.round((b.score / b.max) * 100);
+              return `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                  <div class="font-bold text-cyan-300">${b.label}</div>
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-2xl font-extrabold tabular-nums">${Number(b.score.toFixed(1))} <span class="text-xs text-slate-400 font-medium">/ ${b.max}</span></span>
+                    <span class="font-mono font-bold text-slate-300">${pct}%</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full ${pct >= KKM ? 'bg-emerald-400' : 'bg-amber-400'}" style="width: ${pct}%;"></div>
+                  </div>
+                  <div class="text-[11px] text-slate-300">
+                    Benar: <strong>${b.correct}</strong>${b.partial > 0 ? ` • Sebagian: <strong>${b.partial}</strong>` : ''} • Salah: <strong>${b.wrong}</strong>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Tombol Aksi Laporan -->
+          <div class="no-print flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+            <button type="button" onclick="copyScoreReport()" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 text-xs font-extrabold transition cursor-pointer">Salin Rekap Nilai</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition cursor-pointer">Cetak / Simpan PDF</button>
+            <button type="button" onclick="openResetModal()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold transition cursor-pointer">Kerjakan Ulang</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. INTERAKSI PENGGUNA (TANPA MENGHILANGKAN FOKUS INPUT)
+    // =========================================================================
+    function updateStudentInfo(field, value) {
+      state.student[field] = value;
+      saveState();
+      if (state.submitted) renderResultSummary();
+    }
+
+    function setSectionFilter(filter) {
+      state.filter = filter;
+      saveState();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpToQuestion(id) {
+      const q = QUESTIONS.find((item) => item.id === id);
+      if (!q) return;
+      if (state.filter !== 'all' && state.filter !== q.type) {
+        state.filter = 'all';
+        renderQuestions();
+      }
+      setTimeout(() => {
+        const el = document.getElementById(`q-card-${id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
+
+    function setQuizMode(newMode) {
+      if (state.mode === newMode) return;
+      if (state.submitted) {
+        showToast('Sesi sudah dikumpulkan. Tekan Reset untuk memulai mode baru.', true);
+        return;
+      }
+
+      if (newMode === 'exam') {
+        openConfirmModal(
+          'Pindah ke Mode Ujian (30 Menit)?',
+          'Pada <strong>Mode Ujian</strong>, tombol petunjuk dan cek jawaban per soal akan disembunyikan hingga Anda mengumpulkan seluruh jawaban. Timer mundur 30 menit akan dimulai.',
+          'Mulai Mode Ujian',
+          'bg-amber-500 hover:bg-amber-400 text-navy-950',
+          () => {
+            state.mode = 'exam';
+            state.checked = {};
+            state.hintsOpen = {};
+            state.examRemainingSec = EXAM_DURATION_SEC;
+            saveState();
+            updateTimerDisplay();
+            renderQuestions();
+            showToast('Mode Ujian 30 menit dimulai. Selamat mengerjakan!');
+          }
+        );
+      } else {
+        state.mode = 'practice';
+        saveState();
+        updateTimerDisplay();
+        renderQuestions();
+        showToast('Beralih ke Mode Latihan.');
+      }
+    }
+
+    function handleCodeBlankInput(qId, blankKey, val) {
+      if (!state.answers[qId] || typeof state.answers[qId] !== 'object') {
+        state.answers[qId] = {};
+      }
+      state.answers[qId][blankKey] = val;
+      saveState();
+      // Perbarui navigasi & progress tanpa me-render ulang kartu agar fokus tetap terjaga
+      updateNavAndProgress();
+    }
+
+    function handleCodeBlankKeydown(e, qId) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.mode === 'practice' && !state.submitted) {
+          checkSingleQuestion(qId);
+        }
+      }
+    }
+
+    function handleMcqToggle(qId, optionId, isChecked) {
+      if (state.submitted || (state.mode === 'practice' && state.checked[qId])) return;
+      const current = Array.isArray(state.answers[qId]) ? [...state.answers[qId]] : [];
+      if (isChecked) {
+        if (!current.includes(optionId)) current.push(optionId);
+      } else {
+        const idx = current.indexOf(optionId);
+        if (idx > -1) current.splice(idx, 1);
+      }
+      state.answers[qId] = current;
+      saveState();
+      refreshSingleCard(qId);
+    }
+
+    function handleTrueFalsePick(qId, value) {
+      if (state.submitted || (state.mode === 'practice' && state.checked[qId])) return;
+      state.answers[qId] = value;
+      saveState();
+      refreshSingleCard(qId);
+    }
+
+    function toggleHint(qId) {
+      state.hintsOpen[qId] = !state.hintsOpen[qId];
+      saveState();
+      refreshSingleCard(qId);
+    }
+
+    function checkSingleQuestion(qId) {
+      const q = QUESTIONS.find((item) => item.id === qId);
+      if (!q) return;
+      if (!isQuestionAnswered(q)) {
+        showToast(`Lengkapi jawaban soal nomor ${qId} terlebih dahulu.`, true);
+        return;
+      }
+      state.checked[qId] = true;
+      saveState();
+      refreshSingleCard(qId);
+      const ev = evaluateQuestion(q);
+      if (ev.status === 'correct') showToast(`Soal #${qId} Benar! (+${ev.score} poin)`);
+      else if (ev.status === 'partial') showToast(`Soal #${qId} Sebagian Benar (+${ev.score} poin)`);
+      else showToast(`Soal #${qId} belum tepat. Cek pembahasannya!`, true);
+    }
+
+    function retryQuestion(qId) {
+      delete state.checked[qId];
+      saveState();
+      refreshSingleCard(qId);
+    }
+
+    function requestSubmitAll() {
+      const unanswered = QUESTIONS.filter((q) => !isQuestionAnswered(q)).map((q) => q.id);
+      const msg = unanswered.length > 0
+        ? `Masih ada <strong>${unanswered.length} soal belum terjawab</strong> (No. ${unanswered.slice(0, 8).join(', ')}${unanswered.length > 8 ? ', ...' : ''}). Yakin ingin mengumpulkan sekarang?`
+        : 'Semua <strong>20 soal sudah terjawab</strong>! Kumpulkan sekarang untuk melihat nilai akhir dan pembahasan lengkap?';
+
+      openConfirmModal(
+        'Kumpulkan & Nilai Akhir?',
+        msg,
+        'Ya, Kumpulkan Sekarang',
+        'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500',
+        () => finalizeSubmission(false)
+      );
+    }
+
+    function finalizeSubmission(autoTimeout) {
+      state.submitted = true;
+      state.filter = 'all';
+      QUESTIONS.forEach((q) => { state.checked[q.id] = true; });
+      saveState();
+      renderResultSummary();
+      renderQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const sum = calculateSummary();
+      showToast(
+        autoTimeout
+          ? `Waktu ujian habis! Nilai akhir Anda: ${sum.totalScore}/100.`
+          : `Latihan dikumpulkan! Nilai akhir Anda: ${sum.totalScore}/100.`,
+        !sum.passed
+      );
+    }
+
+    function openResetModal() {
+      openConfirmModal(
+        'Reset Semua Jawaban?',
+        'Seluruh isian kode, pilihan PG Kompleks, Benar/Salah, timer, dan status penilaian akan dihapus. Identitas peserta tetap disimpan.',
+        'Ya, Reset Latihan',
+        'bg-rose-600 hover:bg-rose-700',
+        () => {
+          const keptStudent = { ...state.student };
+          state = {
+            student: keptStudent,
+            mode: 'practice',
+            filter: 'all',
+            answers: {},
+            checked: {},
+            hintsOpen: {},
+            submitted: false,
+            elapsedSec: 0,
+            examRemainingSec: EXAM_DURATION_SEC,
+            timerStarted: true,
+          };
+          saveState();
+          renderResultSummary();
+          renderQuestions();
+          updateTimerDisplay();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Latihan berhasil direset.');
+        }
+      );
+    }
+
+    // Salin Rekap Nilai ke Clipboard memakai document.execCommand('copy') (aman di iFrame)
+    function copyScoreReport() {
+      const sum = calculateSummary();
+      const lines = [
+        'HASIL LATIHAN PENGUATAN SINTAK — SPP ONLINE (LARAVEL 11)',
+        'SMK Bhakti Persada Patebon Kendal',
+        '--------------------------------------------------------',
+        `Nama Lengkap : ${state.student.name.trim() || '-'}`,
+        `Kelas        : ${state.student.kelas.trim() || '-'}`,
+        `NIS / Absen  : ${state.student.nis.trim() || '-'}`,
+        `Mode / Waktu : ${state.mode === 'exam' ? 'Ujian' : 'Latihan'} / ${formatTime(state.elapsedSec)}`,
+        '--------------------------------------------------------',
+        `A. Melengkapi Kode (10 soal) : ${Number(sum.buckets.code_fill.score.toFixed(1))} / 50`,
+        `B. PG Kompleks (5 soal)      : ${Number(sum.buckets.mcq_complex.score.toFixed(1))} / 25`,
+        `C. Benar / Salah (5 soal)    : ${Number(sum.buckets.true_false.score.toFixed(1))} / 25`,
+        '--------------------------------------------------------',
+        `NILAI AKHIR  : ${sum.totalScore} / 100`,
+        `PREDIKAT     : ${sum.predikat}`,
+        `STATUS KKM   : ${sum.passed ? 'LULUS KKM (≥ 75)' : 'PERLU PENGUATAN (< 75)'}`,
+      ];
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+
+      showToast(ok ? 'Rekap nilai berhasil disalin ke clipboard!' : 'Gagal menyalin otomatis. Gunakan Cetak PDF.', !ok);
+    }
+
+    // =========================================================================
+    // 9. TEMA GELAP / TERANG & INISIALISASI
+    // =========================================================================
+    function updateThemeBtnUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const iconEl = document.getElementById('theme-toggle-icon');
+      const labelEl = document.getElementById('theme-toggle-label');
+      if (iconEl) iconEl.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+      if (labelEl) labelEl.textContent = isDark ? 'Terang' : 'Gelap';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('spp_modul_theme', isDark ? 'dark' : 'light');
+      } catch (e) {
+        // Abaikan
+      }
+      updateThemeBtnUI();
+    }
+
+    function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('spp_modul_theme');
+      } catch (e) {
+        saved = null;
+      }
+      if (saved === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeBtnUI();
+    }
+
+    // Tutup modal konfirmasi lewat Escape / klik latar
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeConfirmModal();
+    });
+    const confirmModalEl = document.getElementById('confirm-modal');
+    if (confirmModalEl) {
+      confirmModalEl.addEventListener('click', (e) => {
+        if (e.target === confirmModalEl) closeConfirmModal();
+      });
+    }
+
+    // Mulai aplikasi
+    initTheme();
+    loadState();
+
+    // Sinkronkan field identitas siswa yang tersimpan
+    const nameEl = document.getElementById('student-name');
+    const classEl = document.getElementById('student-class');
+    const nisEl = document.getElementById('student-nis');
+    if (nameEl) nameEl.value = state.student.name || '';
+    if (classEl) classEl.value = state.student.kelas || '';
+    if (nisEl) nisEl.value = state.student.nis || '';
+
+    renderResultSummary();
+    renderQuestions();
+    startTimer();
+  </script>
+</body>
+</html>
